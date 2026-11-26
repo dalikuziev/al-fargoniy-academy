@@ -138,7 +138,7 @@ export default function Navbar({
             </div>
             <div>
               <h1 className="text-sm sm:text-xl lg:text-2xl font-black bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-slate-100 dark:to-slate-300 bg-clip-text text-transparent tracking-tight whitespace-nowrap">
-                Al-Farg'oniy <span className="hidden sm:inline">Academy</span>
+                Al-Farg'oniy
               </h1>
             </div>
           </div>
@@ -149,15 +149,15 @@ export default function Navbar({
             <select
               value={currentCourse}
               onChange={(e) => onNavigateCourse && onNavigateCourse(e.target.value)}
-              title="Bo'limni tanlash (Python / Matematika)"
+              title="Bo'limni tanlash"
               className="bg-transparent text-slate-800 dark:text-slate-200 font-bold focus:outline-none cursor-pointer pr-1 py-1 text-xs sm:text-sm"
             >
-              <option value="python" className="dark:bg-slate-800 dark:text-white">
-                Python
-              </option>
-              <option value="matematika" className="dark:bg-slate-800 dark:text-white">
-                Matematika
-              </option>
+              <option value="python" className="dark:bg-slate-800 dark:text-white">Python</option>
+              <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
+              <option value="fizika" className="dark:bg-slate-800 dark:text-white">Fizika</option>
+              <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
+              <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
+              <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
             </select>
           </div>
 
@@ -255,6 +255,10 @@ export default function Navbar({
             >
               <option value="python" className="dark:bg-slate-800 dark:text-white">Python</option>
               <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
+              <option value="fizika" className="dark:bg-slate-800 dark:text-white">Fizika</option>
+              <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
+              <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
+              <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
             </select>
           </div>
 

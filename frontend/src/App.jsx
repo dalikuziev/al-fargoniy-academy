@@ -13,14 +13,22 @@ import LoginModal from './components/LoginModal';
 import Toast from './components/Toast';
 import { api } from './api';
 
+const COURSE_ROUTES = {
+  '/matematika': 'matematika',
+  '/fizika': 'fizika',
+  '/savodxonlik': 'savodxonlik',
+  '/ingliz-tili': 'ingliz-tili',
+  '/biologiya': 'biologiya',
+};
+
 const getCourseFromUrl = () => {
   if (typeof window === 'undefined') return 'python';
   const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-  return cleanPath === '/matematika' ? 'matematika' : 'python';
+  return COURSE_ROUTES[cleanPath] || 'python';
 };
 
 export default function App() {
-  // Course State: 'python' (default) yoki 'matematika' (/matematika URL)
+  // Course State: 'python' (default) yoki 'matematika', 'fizika', 'savodxonlik', 'ingliz-tili', 'biologiya'
   const [currentCourse, setCurrentCourse] = useState(getCourseFromUrl);
 
   useEffect(() => {
@@ -34,7 +42,7 @@ export default function App() {
   }, []);
 
   const navigateToCourse = (course) => {
-    const targetUrl = course === 'matematika' ? '/matematika' : '/';
+    const targetUrl = course === 'python' ? '/' : `/${course}`;
     if (window.location.pathname !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
       setCurrentCourse(course);

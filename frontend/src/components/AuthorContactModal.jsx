@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
 import { X, PhoneCall, Send, Copy, Check, User } from 'lucide-react';
 
+const COURSE_LABELS = {
+  python: 'Python',
+  matematika: 'Matematika',
+  fizika: 'Fizika',
+  savodxonlik: 'Savodxonlik',
+  'ingliz-tili': 'Ingliz tili',
+  biologiya: 'Biologiya',
+};
+
 export default function AuthorContactModal({
   isOpen,
   onClose,
@@ -9,8 +18,10 @@ export default function AuthorContactModal({
 }) {
   const [copied, setCopied] = useState(false);
   const isMath = course === 'matematika';
-  const phoneNumber = '+998992166020';
-  const displayPhone = '+998 99 216 60 20';
+  const phoneNumber = isMath ? '+998956708806' : '+998992166020';
+  const displayPhone = isMath ? '+998 95 670 88 06' : '+998 99 216 60 20';
+  const telegramUrl = isMath ? 'https://t.me/+998956708806' : 'https://t.me/dalikuziev';
+  const courseLabel = COURSE_LABELS[course] || 'Python';
 
   if (!isOpen) return null;
 
@@ -40,7 +51,7 @@ export default function AuthorContactModal({
             <div>
               <h3 className="font-bold text-slate-900 dark:text-white text-sm">Bog'lanish</h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Al-Farg'oniy Academy {isMath ? '(Matematika)' : '(Python)'}
+                Al-Farg'oniy ({courseLabel})
               </p>
             </div>
           </div>
@@ -93,17 +104,15 @@ export default function AuthorContactModal({
               <span>Qo'ng'iroq Qilish</span>
             </a>
 
-            {!isMath && (
-              <a
-                href="https://t.me/dalikuziev"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 active:scale-98 text-white font-bold text-sm shadow-sm shadow-sky-500/20 transition cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>Telegram orqali yozish</span>
-              </a>
-            )}
+            <a
+              href={telegramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 active:scale-98 text-white font-bold text-sm shadow-sm shadow-sky-500/20 transition cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>Telegram orqali yozish</span>
+            </a>
           </div>
         </div>
       </div>

@@ -315,11 +315,11 @@ def ensure_monthly_payments_for_students(db: Session, month: str, course: Option
                     db.delete(p)
             created_or_cleaned = True
         elif len(existing_payments) == 0:
-            # Oldingi to'lov summasini olamiz
+            # Oldingi to'lov summasini olamiz (eng oxirgi oydan)
             prev_payment = (
                 db.query(models.Payment)
                 .filter(models.Payment.student_id == s.id)
-                .order_by(models.Payment.id.desc())
+                .order_by(models.Payment.month.desc(), models.Payment.id.desc())
                 .first()
             )
             carry_amount = prev_payment.amount if prev_payment else 300000.0
