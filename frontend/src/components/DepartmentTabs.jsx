@@ -67,35 +67,21 @@ export default function DepartmentTabs({
     <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-3.5 sm:p-5 shadow-sm space-y-3 sm:space-y-4 transition-colors">
       {/* 1-qator: Filiallar (Yangiqo'rg'on / Uchko'prik) va Yangi O'quvchi Qo'shish */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
-        {/* Filial Pills */}
+        {/* Filial Pills - Barcha Filiallar olib tashlangan, faqat Yangiqo'rg'on va Uchko'prik */}
         <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-900/80 rounded-xl overflow-x-auto scrollbar-none">
-          <button
-            onClick={() => setSelectedBranchId(null)}
-            className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition whitespace-nowrap flex items-center gap-1.5 sm:gap-2 ${
-              selectedBranchId === null
-                ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/50'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span>Barcha Filiallar</span>
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[11px] bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-              {totalStudentsCount}
-            </span>
-          </button>
-
           {departments.map((dept) => {
             const isSelected = selectedBranchId === dept.id;
             return (
               <button
                 key={dept.id}
                 onClick={() => setSelectedBranchId(dept.id)}
-                className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition whitespace-nowrap flex items-center gap-1.5 sm:gap-2 ${
+                className={`flex-1 sm:flex-initial justify-center px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition whitespace-nowrap flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
                   isSelected
                     ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-400 shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/50'
                 }`}
               >
+                <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span>{dept.name}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[11px] ${

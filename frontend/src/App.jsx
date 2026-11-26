@@ -25,7 +25,9 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentCourse(getCourseFromUrl());
+      const nextCourse = getCourseFromUrl();
+      setCurrentCourse(nextCourse);
+      setSelectedBranchId(nextCourse === 'python' ? 1 : null);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -36,7 +38,7 @@ export default function App() {
     if (window.location.pathname !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
       setCurrentCourse(course);
-      setSelectedBranchId(null);
+      setSelectedBranchId(course === 'python' ? (departments[0]?.id || 1) : null);
       setSelectedModule(null);
       setSearchQuery('');
     }
@@ -46,7 +48,9 @@ export default function App() {
 
   // Global & Filter State
   const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonth());
-  const [selectedBranchId, setSelectedBranchId] = useState(null); // Filial (1: Yangiqo'rg'on, 2: Uchko'prik)
+  const [selectedBranchId, setSelectedBranchId] = useState(() =>
+    getCourseFromUrl() === 'python' ? 1 : null
+  ); // Default: Yangiqo'rg'on (id=1) Python uchun, Matematika uchun barcha
   const [selectedModule, setSelectedModule] = useState(null);     // Modul (Dasturlash asoslari, Telegram bot, Web site)
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
