@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
 import { X, PhoneCall, Send, Copy, Check, User } from 'lucide-react';
 
-export default function AuthorContactModal({ isOpen, onClose }) {
+export default function AuthorContactModal({
+  isOpen,
+  onClose,
+  teacherName = "Diyorbek Aliqo'ziyev",
+  course = "python",
+}) {
   const [copied, setCopied] = useState(false);
+  const isMath = course === 'matematika';
   const phoneNumber = '+998992166020';
   const displayPhone = '+998 99 216 60 20';
 
@@ -33,7 +39,9 @@ export default function AuthorContactModal({ isOpen, onClose }) {
             </div>
             <div>
               <h3 className="font-bold text-slate-900 dark:text-white text-sm">Bog'lanish</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Al-Farg'oniy Academy</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                Al-Farg'oniy Academy {isMath ? '(Matematika)' : '(Python)'}
+              </p>
             </div>
           </div>
           <button
@@ -49,7 +57,7 @@ export default function AuthorContactModal({ isOpen, onClose }) {
           {/* Ism va Nomer kartochkasi */}
           <div className="text-center py-3.5 px-4 bg-gradient-to-br from-indigo-50/60 via-blue-50/40 to-slate-50 dark:from-slate-800 dark:via-indigo-950/40 dark:to-slate-800 rounded-xl border border-indigo-100/80 dark:border-indigo-800/60">
             <h4 className="text-lg font-black text-slate-900 dark:text-white tracking-wide font-serif">
-              Diyorbek Aliqo'ziyev
+              {teacherName}
             </h4>
             <div className="mt-2.5 inline-flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700 shadow-xs">
               <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200 tracking-wider">
@@ -78,22 +86,24 @@ export default function AuthorContactModal({ isOpen, onClose }) {
           {/* Harakatlar (Telefon qilish & Telegram) */}
           <div className="grid grid-cols-1 gap-2.5">
             <a
-              href="tel:+998992166020"
+              href={`tel:${phoneNumber}`}
               className="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-sm shadow-sm shadow-emerald-500/20 transition cursor-pointer"
             >
               <PhoneCall className="w-4 h-4" />
               <span>Qo'ng'iroq Qilish</span>
             </a>
 
-            <a
-              href="https://t.me/dalikuziev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 active:scale-98 text-white font-bold text-sm shadow-sm shadow-sky-500/20 transition cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>Telegram orqali yozish</span>
-            </a>
+            {!isMath && (
+              <a
+                href="https://t.me/dalikuziev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 active:scale-98 text-white font-bold text-sm shadow-sm shadow-sky-500/20 transition cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>Telegram orqali yozish</span>
+              </a>
+            )}
           </div>
         </div>
       </div>

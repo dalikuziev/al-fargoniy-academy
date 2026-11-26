@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import crud, schemas
 from ..logger import logger
-from .auth import verify_write_permission
+from .auth import verify_write_permission, check_course_write_access
 
 router = APIRouter(prefix="/students", tags=["O'quvchilar (Students)"])
 
@@ -16,6 +16,7 @@ def list_students(
     module: Optional[str] = Query(None, description="Modul bo'yicha filter (Dasturlash asoslari, Telegram bot, Web site)"),
     group_time: Optional[str] = Query(None, description="Eski moslik"),
     search: Optional[str] = Query(None, description="Ism yoki telefon qidirish"),
+    course: str = Query("python", description="Kurs/Fan (python yoki matematika)"),
     month: Optional[str] = Query(None, description="Ko'rsatiladigan to'lov oyi"),
     skip: int = Query(0, ge=0),
     limit: int = Query(200, ge=1, le=500),
@@ -23,12 +24,13 @@ def list_students(
 ):
     if not month:
         month = crud.get_current_uzb_month()
-    crud.ensure_monthly_payments_for_students(db, month)
+    crud.ensure_monthly_payments_for_students(db, month, course=course)
     students = crud.get_students(
         db,
         department_id=department_id,
         module=module or group_time,
         search=search,
+        course=course,
         skip=skip,
         limit=limit,
     )
@@ -44,6 +46,7 @@ def list_students(
                 phone=s.phone,
                 module=s.group_time or "Dasturlash asoslari",
                 group_time=s.group_time or "Dasturlash asoslari",
+                course=getattr(s, "course", "python") or "python",
                 department_id=s.department_id,
                 department_name=s.department.name if s.department else None,
                 is_active=s.is_active,
@@ -75,6 +78,7 @@ def get_student(
         phone=student.phone,
         module=student.group_time or "Dasturlash asoslari",
         group_time=student.group_time or "Dasturlash asoslari",
+        course=getattr(student, "course", "python") or "python",
         department_id=student.department_id,
         department_name=student.department.name if student.department else None,
         is_active=student.is_active,
@@ -88,17 +92,21 @@ def get_student(
 def create_student(
     student_in: schemas.StudentCreate,
     month: Optional[str] = Query(None, description="To'lov oyi"),
+    course: Optional[str] = Query(None, description="Kurs (python yoki matematika)"),
     db: Session = Depends(get_db),
-    _auth = Depends(verify_write_permission),
+    allowed_course: Optional[str] = Depends(verify_write_permission),
 ):
     if not month:
         month = crud.get_current_uzb_month()
+    if course and not student_in.course:
+        student_in.course = course
+    check_course_write_access(allowed_course, student_in.course)
     dept = crud.get_department(db, student_in.department_id)
     if not dept:
         raise HTTPException(status_code=400, detail="Bunday filial mavjud emas")
 
     student = crud.create_student(db, student_in)
-    logger.info(f"AUDIT | Yangi o'quvchi qo'shildi: id={student.id}, ism='{student.full_name}', filial={student.department_id}, summa={student_in.amount}")
+    logger.info(f"AUDIT | Yangi o'quvchi qo'shildi: id={student.id}, ism='{student.full_name}', kurs='{student.course}', filial={student.department_id}, summa={student_in.amount}")
 
     # To'lov summasi bilan joriy oy yozuvini kiritamiz (To'lanmagan, hech kimda emas)
     initial_payment = crud.create_or_update_payment(
@@ -121,6 +129,7 @@ def create_student(
         phone=student.phone,
         module=student.group_time or "Dasturlash asoslari",
         group_time=student.group_time or "Dasturlash asoslari",
+        course=getattr(student, "course", "python") or "python",
         department_id=student.department_id,
         department_name=dept.name,
         is_active=student.is_active,
@@ -135,11 +144,13 @@ def update_student(
     student_id: int,
     student_in: schemas.StudentUpdate,
     db: Session = Depends(get_db),
-    _auth = Depends(verify_write_permission),
+    allowed_course: Optional[str] = Depends(verify_write_permission),
 ):
-    student = crud.update_student(db, student_id, student_in)
-    if not student:
+    existing = crud.get_student(db, student_id)
+    if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
+    check_course_write_access(allowed_course, getattr(existing, "course", "python"))
+    student = crud.update_student(db, student_id, student_in)
     logger.info(f"AUDIT | O'quvchi tahrirlandi: id={student_id}, ism='{student.full_name}'")
     return student
 
@@ -148,10 +159,12 @@ def update_student(
 def delete_student(
     student_id: int,
     db: Session = Depends(get_db),
-    _auth = Depends(verify_write_permission),
+    allowed_course: Optional[str] = Depends(verify_write_permission),
 ):
-    success = crud.delete_student(db, student_id)
-    if not success:
+    existing = crud.get_student(db, student_id)
+    if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
+    check_course_write_access(allowed_course, getattr(existing, "course", "python"))
+    crud.delete_student(db, student_id)
     logger.warning(f"AUDIT | O'quvchi o'chirildi: id={student_id}")
     return None

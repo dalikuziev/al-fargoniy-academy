@@ -9,7 +9,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .logger import logger, setup_logging
-from .database import engine, Base, SessionLocal
+from .database import engine, Base, SessionLocal, ensure_database_schema
 from .seed import seed_database
 from .routers import departments, students, payments, auth
 
@@ -23,6 +23,7 @@ async def lifespan(app: FastAPI):
     logger.info("Al-Farg'oniy Academy CRM tizimi ishga tushmoqda...")
     # Dastur ishga tushganda ma'lumotlar bazasi jadvallarini yaratish va ma'lumotlarni yuklash
     Base.metadata.create_all(bind=engine)
+    ensure_database_schema(engine)
     db = SessionLocal()
     try:
         seed_database(db)

@@ -62,6 +62,7 @@ class StudentBase(BaseModel):
     module: str = Field(default="Dasturlash asoslari", description="Modul (Dasturlash asoslari, Telegram bot, Web site)")
     group_time: Optional[str] = Field(default=None, description="Eski moslik uchun")
     department_id: int = Field(..., description="Filial ID (1: Yangiqo'rg'on, 2: Uchko'prik)")
+    course: str = Field(default="python", description="Kurs/Fan (python yoki matematika)")
 
     @field_validator("phone")
     @classmethod
@@ -86,6 +87,7 @@ class StudentUpdate(BaseModel):
     module: Optional[str] = None
     group_time: Optional[str] = None
     department_id: Optional[int] = None
+    course: Optional[str] = None
     is_active: Optional[bool] = None
 
     @field_validator("phone")
@@ -146,6 +148,7 @@ class DepartmentOut(DepartmentBase):
 # ==========================================
 class PaymentSummaryOut(BaseModel):
     month: str
+    course: str = "python"
     department_id: Optional[int] = None
     total_students: int
     paid_count: int

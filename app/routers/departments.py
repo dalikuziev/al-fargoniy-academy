@@ -9,20 +9,24 @@ router = APIRouter(prefix="/departments", tags=["Filiallar (Branches)"])
 
 
 @router.get("", response_model=List[schemas.DepartmentOut])
-def list_departments(db: Session = Depends(get_db)):
+def list_departments(
+    course: str = Query("python", description="Kurs (python yoki matematika)"),
+    db: Session = Depends(get_db),
+):
     """
     Barcha filiallar ro'yxati (Yangiqo'rg'on va Uchko'prik).
     """
     departments = crud.get_departments(db)
     result = []
     for d in departments:
+        c_students = [s for s in d.students if getattr(s, "course", "python") == course and s.is_active]
         dept_dict = schemas.DepartmentOut(
             id=d.id,
             name=d.name,
             code=d.code,
             description=d.description,
             created_at=d.created_at,
-            students_count=len(d.students),
+            students_count=len(c_students),
             modules_list=["Dasturlash asoslari", "Telegram bot", "Web site"],
             groups_list=["Dasturlash asoslari", "Telegram bot", "Web site"],
         )

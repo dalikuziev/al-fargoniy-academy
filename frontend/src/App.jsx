@@ -13,7 +13,37 @@ import LoginModal from './components/LoginModal';
 import Toast from './components/Toast';
 import { api } from './api';
 
+const getCourseFromUrl = () => {
+  if (typeof window === 'undefined') return 'python';
+  const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  return cleanPath === '/matematika' ? 'matematika' : 'python';
+};
+
 export default function App() {
+  // Course State: 'python' (default) yoki 'matematika' (/matematika URL)
+  const [currentCourse, setCurrentCourse] = useState(getCourseFromUrl);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentCourse(getCourseFromUrl());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToCourse = (course) => {
+    const targetUrl = course === 'matematika' ? '/matematika' : '/';
+    if (window.location.pathname !== targetUrl) {
+      window.history.pushState(null, '', targetUrl);
+      setCurrentCourse(course);
+      setSelectedBranchId(null);
+      setSelectedModule(null);
+      setSearchQuery('');
+    }
+  };
+
+  const teacherName = currentCourse === 'matematika' ? 'Muhayyo Zokirova' : "Diyorbek Aliqo'ziyev";
+
   // Global & Filter State
   const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonth());
   const [selectedBranchId, setSelectedBranchId] = useState(null); // Filial (1: Yangiqo'rg'on, 2: Uchko'prik)
@@ -103,10 +133,19 @@ export default function App() {
     showToast("Ushbu amalni bajarish uchun avval tizimga kiring!", "info");
   };
 
-  const canEdit = Boolean(user && user.role !== 'viewer' && user.can_edit !== false);
+  const canEdit = Boolean(
+    user &&
+      user.role !== 'viewer' &&
+      user.can_edit !== false &&
+      (!user.allowed_course || user.allowed_course === currentCourse)
+  );
 
   const handlePromptReadOnly = () => {
-    showToast("Siz faqat ko'rish rejimidasiz, ma'lumotlarni o'zgartirish huquqi yo'q!", "warning");
+    if (user?.allowed_course && user.allowed_course !== currentCourse) {
+      showToast(`Siz faqat ${user.allowed_course === 'matematika' ? 'Matematika' : 'Python'} bo'limida o'zgartirish kirita olasiz!`, 'warning');
+      return;
+    }
+    showToast("Siz faqat ko'rish rejimidasiz, ma'lumotlarni o'zgartirish huquqi yo'q!", 'warning');
   };
 
   // Escape tugmasi bosilganda barcha ochiq modal oynalarni yopish
@@ -129,12 +168,12 @@ export default function App() {
   // 1. Filiallarni yuklash
   const loadDepartments = useCallback(async () => {
     try {
-      const depts = await api.getDepartments();
+      const depts = await api.getDepartments({ course: currentCourse });
       setDepartments(depts || []);
     } catch (err) {
       console.error("Filiallarni yuklab bo'lmadi:", err);
     }
-  }, []);
+  }, [currentCourse]);
 
   // 2. O'quvchilar va statistika ma'lumotlarini yuklash
   const loadData = useCallback(async () => {
@@ -143,6 +182,7 @@ export default function App() {
 
       const params = {
         month: selectedMonth,
+        course: currentCourse,
       };
       if (selectedBranchId) params.department_id = selectedBranchId;
       if (selectedModule) params.module = selectedModule;
@@ -154,6 +194,7 @@ export default function App() {
           : api.getStudents(params),
         api.getPaymentSummary({
           month: selectedMonth,
+          course: currentCourse,
           ...(selectedBranchId ? { department_id: selectedBranchId } : {}),
         }),
       ]);
@@ -166,7 +207,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [selectedMonth, selectedBranchId, selectedModule, searchQuery]);
+  }, [selectedMonth, currentCourse, selectedBranchId, selectedModule, searchQuery]);
 
   useEffect(() => {
     loadDepartments();
@@ -252,6 +293,7 @@ export default function App() {
 
       const newSummary = await api.getPaymentSummary({
         month: selectedMonth,
+        course: currentCourse,
         ...(selectedBranchId ? { department_id: selectedBranchId } : {}),
       });
       setSummary(newSummary);
@@ -321,6 +363,7 @@ export default function App() {
 
       const newSummary = await api.getPaymentSummary({
         month: selectedMonth,
+        course: currentCourse,
         ...(selectedBranchId ? { department_id: selectedBranchId } : {}),
       });
       setSummary(newSummary);
@@ -368,6 +411,7 @@ export default function App() {
 
       const newSummary = await api.getPaymentSummary({
         month: selectedMonth,
+        course: currentCourse,
         ...(selectedBranchId ? { department_id: selectedBranchId } : {}),
       });
       setSummary(newSummary);
@@ -389,8 +433,8 @@ export default function App() {
       return;
     }
     try {
-      await api.createStudent(studentData, selectedMonth);
-      showToast("Yangi o'quvchi muvaffaqiyatli qo'shildi!");
+      await api.createStudent({ ...studentData, course: currentCourse }, selectedMonth);
+      showToast("Yangi o'quvchi muvaqqiyatli qo'shildi!");
       await loadDepartments();
       await loadData();
     } catch (err) {
@@ -452,12 +496,20 @@ export default function App() {
         user={user}
         onOpenLogin={() => setIsLoginModalOpen(true)}
         onLogout={handleLogout}
+        teacherName={teacherName}
+        currentCourse={currentCourse}
+        onNavigateCourse={navigateToCourse}
       />
 
       {/* 2. Asosiy mazmun */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Statistika kartalari - domla oldi, admin oldi, yig'ilgan tushim faqat login qilinganda ko'rinadi */}
-        <StatsCards summary={summary} loading={loading} isLoggedIn={Boolean(user)} />
+        <StatsCards
+          summary={summary}
+          loading={loading}
+          isLoggedIn={Boolean(user)}
+          currentCourse={currentCourse}
+        />
 
         {/* Filial va Modul filtrlari */}
         <DepartmentTabs
@@ -476,6 +528,7 @@ export default function App() {
           canEdit={canEdit}
           onPromptLogin={handlePromptLogin}
           onPromptReadOnly={handlePromptReadOnly}
+          currentCourse={currentCourse}
         />
 
         {/* O'quvchilar jadvali va mobil kartalari */}
@@ -545,6 +598,8 @@ export default function App() {
       <AuthorContactModal
         isOpen={isAuthorModalOpen}
         onClose={() => setIsAuthorModalOpen(false)}
+        teacherName={teacherName}
+        course={currentCourse}
       />
 
       <LoginModal

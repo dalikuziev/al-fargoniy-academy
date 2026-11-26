@@ -26,8 +26,8 @@ apiClient.interceptors.request.use((config) => {
 
 export const api = {
   // --- Filiallar (Branches / Departments) ---
-  getDepartments: async () => {
-    const res = await apiClient.get('/departments');
+  getDepartments: async (params = {}) => {
+    const res = await apiClient.get('/departments', { params });
     return res.data;
   },
 
@@ -53,7 +53,9 @@ export const api = {
   },
 
   createStudent: async (studentData, month = '2026-11') => {
-    const res = await apiClient.post('/students', studentData, { params: { month } });
+    const res = await apiClient.post('/students', studentData, {
+      params: { month, course: studentData?.course || 'python' },
+    });
     return res.data;
   },
 

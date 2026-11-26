@@ -39,9 +39,38 @@ except Exception as e:
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+def ensure_database_schema(eng):
+    """
+    Ma'lumotlar bazasida yangi ustunlar (masalan: course) mavjudligini tekshirish
+    va kerak bo'lsa xavfsiz qo'shish (Auto-migration).
+    """
+    from sqlalchemy import text
+    try:
+        with eng.connect() as conn:
+            try:
+                conn.execute(text("SELECT course FROM students LIMIT 1"))
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                try:
+                    conn.execute(text("ALTER TABLE students ADD COLUMN course VARCHAR(50) DEFAULT 'python'"))
+                    conn.commit()
+                    logger.info("Auto-migration: 'students' jadvaliga 'course' ustuni muvaffaqiyatli qo'shildi.")
+                except Exception as exc:
+                    logger.warning(f"Auto-migration xatoligi: {exc}")
+    except Exception as e:
+        logger.warning(f"Schema tekshirishda xatolik: {e}")
+
+
 def get_db():
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+
+
+# Dastur ishga tushganda yoki modul yuklanganda sxemani darhol tekshirish
+ensure_database_schema(engine)

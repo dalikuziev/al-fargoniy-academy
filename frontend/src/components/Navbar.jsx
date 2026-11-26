@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Calendar, PhoneCall, Send, LogIn, LogOut, ShieldCheck, Sun, Moon } from 'lucide-react';
+import { Calendar, PhoneCall, Send, LogIn, LogOut, ShieldCheck, Sun, Moon, BookOpen } from 'lucide-react';
 
 export const UZ_MONTH_NAMES = [
   'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
@@ -85,6 +85,9 @@ export default function Navbar({
   user,
   onOpenLogin,
   onLogout,
+  teacherName = "Diyorbek Aliqo'ziyev",
+  currentCourse = "python",
+  onNavigateCourse,
 }) {
   const [currentDateInfo, setCurrentDateInfo] = useState(() => getUzbekistanDateInfo());
 
@@ -140,16 +143,34 @@ export default function Navbar({
             </div>
           </div>
 
-          {/* O'rta: Diyorbek Aliqo'ziyev */}
+          {/* Kurs tanlagich (Sanaga o'xshash dropdown: Python / Matematika) */}
+          <div className="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800 p-0.5 sm:p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-semibold shrink-0">
+            <BookOpen className="w-3.5 h-3.5 ml-1 text-indigo-600 dark:text-indigo-400 shrink-0 hidden sm:block" />
+            <select
+              value={currentCourse}
+              onChange={(e) => onNavigateCourse && onNavigateCourse(e.target.value)}
+              title="Bo'limni tanlash (Python / Matematika)"
+              className="bg-transparent text-slate-800 dark:text-slate-200 font-bold focus:outline-none cursor-pointer pr-1 py-0.5 sm:py-1 text-xs sm:text-sm"
+            >
+              <option value="python" className="dark:bg-slate-800 dark:text-white">
+                Python
+              </option>
+              <option value="matematika" className="dark:bg-slate-800 dark:text-white">
+                Matematika
+              </option>
+            </select>
+          </div>
+
+          {/* O'rta: Ustoz nomi (Diyorbek Aliqo'ziyev yoki Muhayyo Zokirova) */}
           <div className="flex-1 flex items-center justify-center px-1 sm:px-2 min-w-0">
             <button
               type="button"
               onClick={onOpenAuthorContact}
-              title="Diyorbek Aliqo'ziyev bilan bog'lanish"
+              title={`${teacherName} bilan bog'lanish`}
               className="group px-2.5 sm:px-5 py-1 sm:py-2 rounded-xl sm:rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50 to-blue-50/90 dark:from-slate-800 dark:via-indigo-950/60 dark:to-slate-800 hover:from-blue-100 dark:hover:from-slate-700/80 border border-indigo-200/80 dark:border-indigo-800/60 shadow-xs hover:shadow-md active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 truncate"
             >
               <span className="text-xs sm:text-base lg:text-lg font-black tracking-wide bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-700 dark:from-blue-400 dark:via-indigo-300 dark:to-sky-400 bg-clip-text text-transparent select-none font-serif truncate">
-                Diyorbek Aliqo'ziyev
+                {teacherName}
               </span>
               <div className="hidden md:flex items-center gap-1 opacity-60 group-hover:opacity-100 transition text-indigo-600 dark:text-indigo-400 pl-0.5">
                 <PhoneCall className="w-3.5 h-3.5" />

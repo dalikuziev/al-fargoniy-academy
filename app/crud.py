@@ -53,11 +53,15 @@ def get_students(
     module: Optional[str] = None,
     group_time: Optional[str] = None,
     search: Optional[str] = None,
+    course: str = "python",
     is_active: Optional[bool] = None,
     skip: int = 0,
     limit: int = 200,
 ) -> List[models.Student]:
     query = db.query(models.Student)
+
+    if course:
+        query = query.filter(models.Student.course == course)
 
     if department_id is not None:
         query = query.filter(models.Student.department_id == department_id)
@@ -71,12 +75,7 @@ def get_students(
 
     if search:
         search_pattern = f"%{search.strip()}%"
-        query = query.filter(
-            or_(
-                models.Student.full_name.ilike(search_pattern),
-                models.Student.phone.ilike(search_pattern),
-            )
-        )
+        query = query.filter(models.Student.full_name.ilike(search_pattern))
 
     return query.order_by(models.Student.full_name.asc()).offset(skip).limit(limit).all()
 
@@ -87,12 +86,14 @@ def get_student(db: Session, student_id: int) -> Optional[models.Student]:
 
 def create_student(db: Session, student_in: schemas.StudentCreate) -> models.Student:
     mod = student_in.module or student_in.group_time or "Dasturlash asoslari"
+    crs = student_in.course or "python"
     db_student = models.Student(
         department_id=student_in.department_id,
         full_name=student_in.full_name,
         raw_name=None,
         phone=student_in.phone,
         group_time=mod,
+        course=crs,
         is_active=student_in.is_active,
     )
     db.add(db_student)
@@ -116,6 +117,8 @@ def update_student(db: Session, student_id: int, student_in: schemas.StudentUpda
         db_student.group_time = student_in.module
     elif student_in.group_time is not None:
         db_student.group_time = student_in.group_time
+    if student_in.course is not None:
+        db_student.course = student_in.course
     if student_in.is_active is not None:
         db_student.is_active = student_in.is_active
 
@@ -285,14 +288,17 @@ def update_payment(db: Session, payment_id: int, payment_in: schemas.PaymentUpda
     return payment
 
 
-def ensure_monthly_payments_for_students(db: Session, month: str):
+def ensure_monthly_payments_for_students(db: Session, month: str, course: Optional[str] = "python"):
     """
     Barcha faol o'quvchilarni tanlangan oyga 100% avtomatik o'tkazish.
     Agar yangi oy (masalan Dekabr) kelsa, barcha o'quvchilar avtomatik o'tadi (is_paid=False),
     oldingi oy (Noyabr) esa tarixda o'zgarmasdan saqlanib qoladi!
     Dublikat to'lov yozuvlari bo'lsa, ularni tozalaydi.
     """
-    active_students = db.query(models.Student).filter(models.Student.is_active == True).all()
+    query = db.query(models.Student).filter(models.Student.is_active == True)
+    if course:
+        query = query.filter(models.Student.course == course)
+    active_students = query.all()
     created_or_cleaned = False
     for s in active_students:
         existing_payments = (
@@ -334,12 +340,19 @@ def ensure_monthly_payments_for_students(db: Session, month: str):
         db.commit()
 
 
-def get_payment_summary(db: Session, month: Optional[str] = None, department_id: Optional[int] = None) -> dict:
+def get_payment_summary(
+    db: Session,
+    month: Optional[str] = None,
+    department_id: Optional[int] = None,
+    course: str = "python",
+) -> dict:
     if not month:
         month = get_current_uzb_month()
-    ensure_monthly_payments_for_students(db, month)
+    ensure_monthly_payments_for_students(db, month, course=course)
 
     students_query = db.query(models.Student).filter(models.Student.is_active == True)
+    if course:
+        students_query = students_query.filter(models.Student.course == course)
     if department_id is not None:
         students_query = students_query.filter(models.Student.department_id == department_id)
 
@@ -349,6 +362,7 @@ def get_payment_summary(db: Session, month: Optional[str] = None, department_id:
     if total_students == 0:
         return {
             "month": month,
+            "course": course,
             "department_id": department_id,
             "total_students": 0,
             "paid_count": 0,
@@ -385,6 +399,7 @@ def get_payment_summary(db: Session, month: Optional[str] = None, department_id:
 
     return {
         "month": month,
+        "course": course,
         "department_id": department_id,
         "total_students": total_students,
         "paid_count": paid_count,
