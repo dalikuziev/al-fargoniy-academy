@@ -112,24 +112,13 @@ export default function DepartmentTabs({
 
       {/* 2-qator: Modullar (Dasturlash asoslari / Telegram bot / Web site), Status Filter va Qidiruv */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t border-slate-100 dark:border-slate-700/60">
-        {/* Modullar - "Modul:" yozuvi va kitobcha olib tashlangan, "Barcha modullar" eng boshida */}
+        {/* Modullar - "Barcha modullar" olib tashlangan */}
         <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none">
-          <button
-            onClick={() => setSelectedModule(null)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-              selectedModule === null
-                ? 'bg-slate-800 dark:bg-slate-700 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            Barcha modullar
-          </button>
-
           {MODULES.map((mod) => (
             <button
               key={mod}
               onClick={() => setSelectedModule(mod === selectedModule ? null : mod)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                 selectedModule === mod
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'bg-slate-100 dark:bg-slate-700/50 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400'
