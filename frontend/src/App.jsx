@@ -52,7 +52,7 @@ export default function App() {
     }
   };
 
-  const teacherName = currentCourse === 'matematika' ? 'Muhayyo Zokirova' : "Diyorbek Aliqo'ziyev";
+  const teacherName = "Diyorbek Aliqo'ziyev";
 
   // Global & Filter State
   const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonth());

@@ -17,10 +17,9 @@ export default function AuthorContactModal({
   course = "python",
 }) {
   const [copied, setCopied] = useState(false);
-  const isMath = course === 'matematika';
-  const phoneNumber = isMath ? '+998956708806' : '+998992166020';
-  const displayPhone = isMath ? '+998 95 670 88 06' : '+998 99 216 60 20';
-  const telegramUrl = isMath ? 'https://t.me/+998956708806' : 'https://t.me/dalikuziev';
+  const phoneNumber = '+998992166020';
+  const displayPhone = '+998 99 216 60 20';
+  const telegramUrl = 'https://t.me/dalikuziev';
   const courseLabel = COURSE_LABELS[course] || 'Python';
 
   if (!isOpen) return null;
