@@ -12,6 +12,7 @@ export default function EditStudentModal({
   onDeleteStudent,
   onUpdatePaymentAmount,
   currentCourse = 'python',
+  allowedDepartmentId = null,
 }) {
   const isPython = currentCourse === 'python';
   const [fullName, setFullName] = useState('');
@@ -191,15 +192,18 @@ export default function EditStudentModal({
               Filial *
             </label>
             <select
-              value={departmentId}
+              value={allowedDepartmentId || departmentId}
+              disabled={Boolean(allowedDepartmentId)}
               onChange={(e) => setDepartmentId(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition cursor-pointer"
+              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
             >
-              {departments.map((d) => (
-                <option key={d.id} value={d.id} className="dark:bg-slate-800 dark:text-white">
-                  {d.name}
-                </option>
-              ))}
+              {departments
+                .filter((d) => !allowedDepartmentId || Number(d.id) === Number(allowedDepartmentId))
+                .map((d) => (
+                  <option key={d.id} value={d.id} className="dark:bg-slate-800 dark:text-white">
+                    {d.name}
+                  </option>
+                ))}
             </select>
           </div>
 

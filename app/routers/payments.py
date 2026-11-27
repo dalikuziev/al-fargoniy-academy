@@ -15,13 +15,17 @@ def toggle_payment_status(
     payment_id: int,
     toggle_data: schemas.PaymentToggleStatus,
     db: Session = Depends(get_db),
-    allowed_course: Optional[str] = Depends(verify_write_permission),
+    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     existing_pay = crud.get_payment(db, payment_id)
     if not existing_pay:
         raise HTTPException(status_code=404, detail="To'lov yozuvi topilmadi")
     if existing_pay.student:
-        check_course_write_access(allowed_course, getattr(existing_pay.student, "course", "python"))
+        check_course_write_access(
+            auth_scope,
+            getattr(existing_pay.student, "course", "python"),
+            existing_pay.student.department_id,
+        )
     payment = crud.toggle_payment_status(db, payment_id, toggle_data)
     logger.info(f"AUDIT | To'lov o'zgartirildi: to'lov_id={payment_id}, to'landi={payment.is_paid}, domla={payment.is_taken_by_teacher}, admin={payment.is_taken_by_admin}")
     return payment
@@ -34,7 +38,7 @@ def quick_toggle_student_payment(
     recipient: Optional[str] = Query("admin", description="Kim oldi: 'admin' yoki 'domla'"),
     amount: Optional[float] = Query(None, description="To'lov summasi"),
     db: Session = Depends(get_db),
-    allowed_course: Optional[str] = Depends(verify_write_permission),
+    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     if not month:
         month = crud.get_current_uzb_month()
@@ -46,7 +50,7 @@ def quick_toggle_student_payment(
     student = crud.get_student(db, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(allowed_course, getattr(student, "course", "python"))
+    check_course_write_access(auth_scope, getattr(student, "course", "python"), student.department_id)
 
     payment = crud.get_payment_by_student_and_month(db, student_id, month)
 
@@ -81,13 +85,17 @@ def update_payment(
     payment_id: int,
     payment_in: schemas.PaymentUpdate,
     db: Session = Depends(get_db),
-    allowed_course: Optional[str] = Depends(verify_write_permission),
+    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     existing_pay = crud.get_payment(db, payment_id)
     if not existing_pay:
         raise HTTPException(status_code=404, detail="To'lov yozuvi topilmadi")
     if existing_pay.student:
-        check_course_write_access(allowed_course, getattr(existing_pay.student, "course", "python"))
+        check_course_write_access(
+            auth_scope,
+            getattr(existing_pay.student, "course", "python"),
+            existing_pay.student.department_id,
+        )
     payment = crud.update_payment(db, payment_id, payment_in)
     return payment
 
@@ -96,12 +104,12 @@ def update_payment(
 def record_payment(
     payment_in: schemas.PaymentCreate,
     db: Session = Depends(get_db),
-    allowed_course: Optional[str] = Depends(verify_write_permission),
+    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     student = crud.get_student(db, payment_in.student_id)
     if not student:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(allowed_course, getattr(student, "course", "python"))
+    check_course_write_access(auth_scope, getattr(student, "course", "python"), student.department_id)
     return crud.create_or_update_payment(db, payment_in)
 
 

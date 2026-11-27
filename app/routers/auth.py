@@ -19,14 +19,16 @@ class LoginResponse(BaseModel):
     can_edit: bool = True
     allowed_course: Optional[str] = None
     forbidden_course: Optional[str] = None
+    allowed_department_id: Optional[int] = None
 
 
-def verify_write_permission(request: Request) -> Optional[str]:
+def verify_write_permission(request: Request) -> Optional[dict]:
     """
     O'quvchi qo'shish, tahrirlash, o'chirish va to'lovni o'zgartirish huquqini tekshirish.
-    - Agar foydalanuvchi faqat ko'rish rejimida (viewer) bo'lsa, 403 Forbidden qaytaradi.
-    - Agar foydalanuvchi uchkoprik bo'lsa, 'forbidden:python' qaytaradi (Pythondan tashqari hamma fanda to'liq huquq).
-    - Bosh administrator (dalikuziev) uchun None (barcha kurslarga ruxsat) qaytaradi.
+    - viewer: 403 Forbidden
+    - uchkoprik: {'forbidden_course': 'python', 'allowed_department_id': 2, 'dept_name': "Uchko'prik"}
+    - yangiqorgon: {'forbidden_course': 'python', 'allowed_department_id': 1, 'dept_name': "Yangiqo'rg'on"}
+    - dalikuziev: None (cheklovsiz)
     """
     auth_header = request.headers.get("authorization", "")
     if "token_admin_viewer_session" in auth_header:
@@ -36,22 +38,40 @@ def verify_write_permission(request: Request) -> Optional[str]:
             detail="Siz faqat ko'rish rejimidasiz. Ma'lumotlarni o'zgartirish huquqi yo'q!",
         )
     if "token_uchkoprik_session" in auth_header:
-        return "forbidden:python"
+        return {"forbidden_course": "python", "allowed_department_id": 2, "dept_name": "Uchko'prik"}
+    if "token_yangiqorgon_session" in auth_header:
+        return {"forbidden_course": "python", "allowed_department_id": 1, "dept_name": "Yangiqo'rg'on"}
     return None
 
 
-def check_course_write_access(allowed_scope: Optional[str], target_course: Optional[str]):
-    """Foydalanuvchining tanlangan kursda o'zgartirish kiritish huquqini tekshirish."""
+def check_course_write_access(
+    auth_scope: Optional[dict],
+    target_course: Optional[str],
+    target_department_id: Optional[int] = None,
+):
+    """Foydalanuvchining tanlangan kurs va filialda o'zgartirish kiritish huquqini tekshirish."""
+    if not auth_scope:
+        return
     course_val = target_course or "python"
-    if allowed_scope == "forbidden:python" and course_val == "python":
+    forbidden_course = auth_scope.get("forbidden_course")
+    allowed_course = auth_scope.get("allowed_course")
+    allowed_dept_id = auth_scope.get("allowed_department_id")
+    dept_name = auth_scope.get("dept_name", "o'z filialingiz")
+
+    if forbidden_course and course_val == forbidden_course:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Siz Python bo'limida faqat ko'rish rejimidasiz. O'zgartirish huquqi yo'q!",
+            detail=f"Siz {forbidden_course.capitalize()} bo'limida faqat ko'rish rejimidasiz. O'zgartirish huquqi yo'q!",
         )
-    if allowed_scope and not allowed_scope.startswith("forbidden:") and course_val != allowed_scope:
+    if allowed_course and course_val != allowed_course:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Siz faqat {allowed_scope.capitalize()} bo'limida o'zgartirish kirita olasiz!",
+            detail=f"Siz faqat {allowed_course.capitalize()} bo'limida o'zgartirish kirita olasiz!",
+        )
+    if allowed_dept_id is not None and target_department_id is not None and int(target_department_id) != int(allowed_dept_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Siz faqat {dept_name} filiali o'quvchilarini qo'shishingiz va o'zgartirishingiz mumkin!",
         )
 
 
@@ -71,12 +91,13 @@ def login(creds: LoginRequest, request: Request):
             "can_edit": True,
             "allowed_course": None,
             "forbidden_course": None,
+            "allowed_department_id": None,
             "name": "Diyorbek Aliqo'ziyev",
         }
 
-    # 2. Uchko'prik mas'uli (Barcha fanlarda to'liq huquq, faqat Python'da ko'rish rejimi): uchkoprik / uch909090
+    # 2. Uchko'prik filiali admini (Pythondan tashqari hamma fanda faqat Uchko'prik filialiga ruxsat): uchkoprik / uch909090
     if username.lower() == "uchkoprik" and password == "uch909090":
-        logger.info(f"AUDIT | Uchko'prik akkounti tizimga kirdi | user='{username}' | IP={client_ip}")
+        logger.info(f"AUDIT | Uchko'prik filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
         return {
             "token": "token_uchkoprik_session",
             "username": "uchkoprik",
@@ -84,10 +105,25 @@ def login(creds: LoginRequest, request: Request):
             "can_edit": True,
             "allowed_course": None,
             "forbidden_course": "python",
+            "allowed_department_id": 2,
             "name": "Uchko'prik",
         }
 
-    # 3. Nazoratchi Administrator (Faqat ko'rish huquqi): admin / Aa909090
+    # 3. Yangiqo'rg'on filiali admini (Pythondan tashqari hamma fanda faqat Yangiqo'rg'on filialiga ruxsat): yangiqorgon / yan909090
+    if username.lower() == "yangiqorgon" and password == "yan909090":
+        logger.info(f"AUDIT | Yangiqo'rg'on filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
+        return {
+            "token": "token_yangiqorgon_session",
+            "username": "yangiqorgon",
+            "role": "editor",
+            "can_edit": True,
+            "allowed_course": None,
+            "forbidden_course": "python",
+            "allowed_department_id": 1,
+            "name": "Yangiqo'rg'on",
+        }
+
+    # 4. Nazoratchi Administrator (Faqat ko'rish huquqi): admin / Aa909090
     if username.lower() == "admin" and password == "Aa909090":
         logger.info(f"AUDIT | Nazoratchi Administrator (Read-Only) tizimga kirdi | user='{username}' | IP={client_ip}")
         return {
@@ -97,6 +133,7 @@ def login(creds: LoginRequest, request: Request):
             "can_edit": False,
             "allowed_course": None,
             "forbidden_course": None,
+            "allowed_department_id": None,
             "name": "Administrator",
         }
 

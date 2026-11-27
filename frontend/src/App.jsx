@@ -35,7 +35,7 @@ export default function App() {
     const handlePopState = () => {
       const nextCourse = getCourseFromUrl();
       setCurrentCourse(nextCourse);
-      setSelectedBranchId(nextCourse === 'python' ? 1 : null);
+      setSelectedBranchId(1);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -46,7 +46,7 @@ export default function App() {
     if (window.location.pathname !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
       setCurrentCourse(course);
-      setSelectedBranchId(course === 'python' ? (departments[0]?.id || 1) : null);
+      setSelectedBranchId(departments[0]?.id || 1);
       setSelectedModule(null);
       setSearchQuery('');
     }
@@ -56,9 +56,7 @@ export default function App() {
 
   // Global & Filter State
   const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonth());
-  const [selectedBranchId, setSelectedBranchId] = useState(() =>
-    getCourseFromUrl() === 'python' ? 1 : null
-  ); // Default: Yangiqo'rg'on (id=1) Python uchun, Matematika uchun barcha
+  const [selectedBranchId, setSelectedBranchId] = useState(1); // Default: Yangiqo'rg'on (id=1) hamma fanlarda
   const [selectedModule, setSelectedModule] = useState(null);     // Modul (Dasturlash asoslari, Telegram bot, Web site)
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -153,9 +151,14 @@ export default function App() {
       (!user.forbidden_course || user.forbidden_course !== currentCourse)
   );
 
-  const handlePromptReadOnly = () => {
+  const handlePromptReadOnly = (student = null) => {
     if (user?.forbidden_course === currentCourse) {
       showToast("Siz Python bo'limida faqat ko'rish rejimidasiz, o'zgartirish huquqi yo'q!", 'warning');
+      return;
+    }
+    if (user?.allowed_department_id && student && Number(student.department_id) !== Number(user.allowed_department_id)) {
+      const branchLabel = user.allowed_department_id === 1 ? "Yangiqo'rg'on" : "Uchko'prik";
+      showToast(`Siz faqat ${branchLabel} filiali o'quvchilarini o'zgartira olasiz!`, 'warning');
       return;
     }
     if (user?.allowed_course && user.allowed_course !== currentCourse) {
@@ -565,6 +568,7 @@ export default function App() {
           onOpenEditAmount={(student, payment) => setEditAmountData({ student, payment })}
           togglingIds={togglingIds}
           currentCourse={currentCourse}
+          allowedDepartmentId={user?.allowed_department_id || null}
         />
       </main>
 
@@ -582,6 +586,7 @@ export default function App() {
         departments={departments}
         onAddStudent={handleAddStudent}
         currentCourse={currentCourse}
+        allowedDepartmentId={user?.allowed_department_id || null}
       />
 
       <EditStudentModal
@@ -593,6 +598,7 @@ export default function App() {
         onDeleteStudent={handleDeleteStudent}
         onUpdatePaymentAmount={(payId, newAmt) => handleSaveAmount(editingStudent?.id, payId, newAmt)}
         currentCourse={currentCourse}
+        allowedDepartmentId={user?.allowed_department_id || null}
       />
 
       <PaymentHistoryModal

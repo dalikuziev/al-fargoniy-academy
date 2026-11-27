@@ -16,8 +16,11 @@ export default function StudentTable({
   onOpenPhoneAction,
   togglingIds = new Set(),
   currentCourse = 'python',
+  allowedDepartmentId = null,
 }) {
   const isPython = currentCourse === 'python';
+  const rowCanEdit = (st) =>
+    canEdit && (!allowedDepartmentId || Number(st?.department_id) === Number(allowedDepartmentId));
   if (loading && (!students || students.length === 0)) {
     return (
       <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-12 text-center shadow-sm">
@@ -110,7 +113,7 @@ export default function StudentTable({
                     >
                       <History className="w-4 h-4" />
                     </button>
-                    {canEdit && (
+                    {rowCanEdit(student) && (
                       <button
                         onClick={() => onOpenEditStudent(student)}
                         title="Tahrirlash"
@@ -153,10 +156,10 @@ export default function StudentTable({
                   {/* To'lov tugmasi */}
                   <button
                     type="button"
-                    onClick={canEdit ? () => onQuickTogglePayment(student.id) : onPromptReadOnly}
+                    onClick={rowCanEdit(student) ? () => onQuickTogglePayment(student.id) : () => onPromptReadOnly(student)}
                     disabled={isToggling}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs ${
-                      !canEdit ? 'cursor-default select-none' : 'active:scale-95 cursor-pointer'
+                      !rowCanEdit(student) ? 'cursor-default select-none' : 'active:scale-95 cursor-pointer'
                     } disabled:opacity-50 ${
                       isPaid
                         ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/20'
@@ -297,17 +300,17 @@ export default function StudentTable({
                       <div className="flex flex-col items-center gap-1">
                         <button
                           type="button"
-                          onClick={canEdit ? () => onQuickTogglePayment(student.id) : onPromptReadOnly}
+                          onClick={rowCanEdit(student) ? () => onQuickTogglePayment(student.id) : () => onPromptReadOnly(student)}
                           disabled={isToggling}
                           title={
-                            !canEdit
+                            !rowCanEdit(student)
                               ? "Faqat ko'rish rejimi (o'zgartirish huquqi yo'q)"
                               : isPaid
                               ? "To'lovni bekor qilish"
                               : "To'lovni qabul qilish"
                           }
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm ${
-                            !canEdit ? 'cursor-default select-none' : 'active:scale-95 cursor-pointer'
+                            !rowCanEdit(student) ? 'cursor-default select-none' : 'active:scale-95 cursor-pointer'
                           } disabled:opacity-50 ${
                             isPaid
                               ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/20'
@@ -383,7 +386,7 @@ export default function StudentTable({
                           <History className="w-4 h-4" />
                         </button>
 
-                        {canEdit && (
+                        {rowCanEdit(student) && (
                           <button
                             onClick={() => onOpenEditStudent(student)}
                             title="O'quvchini tahrirlash"

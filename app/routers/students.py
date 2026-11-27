@@ -94,13 +94,13 @@ def create_student(
     month: Optional[str] = Query(None, description="To'lov oyi"),
     course: Optional[str] = Query(None, description="Kurs (python yoki matematika)"),
     db: Session = Depends(get_db),
-    allowed_course: Optional[str] = Depends(verify_write_permission),
+    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     if not month:
         month = crud.get_current_uzb_month()
     if course and not student_in.course:
         student_in.course = course
-    check_course_write_access(allowed_course, student_in.course)
+    check_course_write_access(auth_scope, student_in.course, student_in.department_id)
     dept = crud.get_department(db, student_in.department_id)
     if not dept:
         raise HTTPException(status_code=400, detail="Bunday filial mavjud emas")
@@ -144,12 +144,14 @@ def update_student(
     student_id: int,
     student_in: schemas.StudentUpdate,
     db: Session = Depends(get_db),
-    allowed_course: Optional[str] = Depends(verify_write_permission),
+    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     existing = crud.get_student(db, student_id)
     if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(allowed_course, getattr(existing, "course", "python"))
+    check_course_write_access(auth_scope, getattr(existing, "course", "python"), existing.department_id)
+    if student_in.department_id is not None:
+        check_course_write_access(auth_scope, getattr(existing, "course", "python"), student_in.department_id)
     student = crud.update_student(db, student_id, student_in)
     logger.info(f"AUDIT | O'quvchi tahrirlandi: id={student_id}, ism='{student.full_name}'")
     return student
@@ -159,12 +161,12 @@ def update_student(
 def delete_student(
     student_id: int,
     db: Session = Depends(get_db),
-    allowed_course: Optional[str] = Depends(verify_write_permission),
+    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     existing = crud.get_student(db, student_id)
     if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(allowed_course, getattr(existing, "course", "python"))
+    check_course_write_access(auth_scope, getattr(existing, "course", "python"), existing.department_id)
     crud.delete_student(db, student_id)
     logger.warning(f"AUDIT | O'quvchi o'chirildi: id={student_id}")
     return None
