@@ -18,13 +18,14 @@ class LoginResponse(BaseModel):
     name: str
     can_edit: bool = True
     allowed_course: Optional[str] = None
+    forbidden_course: Optional[str] = None
 
 
 def verify_write_permission(request: Request) -> Optional[str]:
     """
     O'quvchi qo'shish, tahrirlash, o'chirish va to'lovni o'zgartirish huquqini tekshirish.
     - Agar foydalanuvchi faqat ko'rish rejimida (viewer) bo'lsa, 403 Forbidden qaytaradi.
-    - Agar foydalanuvchi muhayyoxon bo'lsa, faqat 'matematika' kursi uchun ruxsat qaytaradi.
+    - Agar foydalanuvchi uchkoprik bo'lsa, 'forbidden:python' qaytaradi (Pythondan tashqari hamma fanda to'liq huquq).
     - Bosh administrator (dalikuziev) uchun None (barcha kurslarga ruxsat) qaytaradi.
     """
     auth_header = request.headers.get("authorization", "")
@@ -34,17 +35,23 @@ def verify_write_permission(request: Request) -> Optional[str]:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Siz faqat ko'rish rejimidasiz. Ma'lumotlarni o'zgartirish huquqi yo'q!",
         )
-    if "token_muhayyoxon_matematika_session" in auth_header:
-        return "matematika"
+    if "token_uchkoprik_session" in auth_header:
+        return "forbidden:python"
     return None
 
 
-def check_course_write_access(allowed_course: Optional[str], target_course: Optional[str]):
+def check_course_write_access(allowed_scope: Optional[str], target_course: Optional[str]):
     """Foydalanuvchining tanlangan kursda o'zgartirish kiritish huquqini tekshirish."""
-    if allowed_course and (target_course or "python") != allowed_course:
+    course_val = target_course or "python"
+    if allowed_scope == "forbidden:python" and course_val == "python":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Siz faqat {allowed_course.capitalize()} bo'limida o'zgartirish kirita olasiz!",
+            detail="Siz Python bo'limida faqat ko'rish rejimidasiz. O'zgartirish huquqi yo'q!",
+        )
+    if allowed_scope and not allowed_scope.startswith("forbidden:") and course_val != allowed_scope:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Siz faqat {allowed_scope.capitalize()} bo'limida o'zgartirish kirita olasiz!",
         )
 
 
@@ -63,19 +70,21 @@ def login(creds: LoginRequest, request: Request):
             "role": "admin",
             "can_edit": True,
             "allowed_course": None,
+            "forbidden_course": None,
             "name": "Diyorbek Aliqo'ziyev",
         }
 
-    # 2. Matematika bo'limi o'qituvchisi (Faqat Matematika bo'limida to'liq huquqli): muhayyoxon / muhayyoxon1988
-    if username.lower() == "muhayyoxon" and password == "muhayyoxon1988":
-        logger.info(f"AUDIT | Matematika o'qituvchisi tizimga kirdi | user='{username}' | IP={client_ip}")
+    # 2. Uchko'prik mas'uli (Barcha fanlarda to'liq huquq, faqat Python'da ko'rish rejimi): uchkoprik / uch909090
+    if username.lower() == "uchkoprik" and password == "uch909090":
+        logger.info(f"AUDIT | Uchko'prik akkounti tizimga kirdi | user='{username}' | IP={client_ip}")
         return {
-            "token": "token_muhayyoxon_matematika_session",
-            "username": "muhayyoxon",
-            "role": "teacher",
+            "token": "token_uchkoprik_session",
+            "username": "uchkoprik",
+            "role": "editor",
             "can_edit": True,
-            "allowed_course": "matematika",
-            "name": "Muhayyo Zokirova",
+            "allowed_course": None,
+            "forbidden_course": "python",
+            "name": "Uchko'prik",
         }
 
     # 3. Nazoratchi Administrator (Faqat ko'rish huquqi): admin / Aa909090
@@ -87,6 +96,7 @@ def login(creds: LoginRequest, request: Request):
             "role": "viewer",
             "can_edit": False,
             "allowed_course": None,
+            "forbidden_course": None,
             "name": "Administrator",
         }
 

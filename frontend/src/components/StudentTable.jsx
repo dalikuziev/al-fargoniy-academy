@@ -15,7 +15,9 @@ export default function StudentTable({
   onOpenHistory,
   onOpenPhoneAction,
   togglingIds = new Set(),
+  currentCourse = 'python',
 }) {
+  const isPython = currentCourse === 'python';
   if (loading && (!students || students.length === 0)) {
     return (
       <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-12 text-center shadow-sm">
@@ -89,9 +91,11 @@ export default function StudentTable({
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                         {student.department_name || "Yangiqo'rg'on"}
                       </span>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getModuleBadge(student.module || student.group_time)}`}>
-                        {student.module || student.group_time || 'Dasturlash asoslari'}
-                      </span>
+                      {isPython && (
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getModuleBadge(student.module || student.group_time)}`}>
+                          {student.module || student.group_time || 'Dasturlash asoslari'}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -219,7 +223,7 @@ export default function StudentTable({
               <th className="py-3.5 px-4">Ism, Familya</th>
               {isLoggedIn && <th className="py-3.5 px-4">Telefon</th>}
               <th className="py-3.5 px-4">Filial</th>
-              <th className="py-3.5 px-4">Modul</th>
+              {isPython && <th className="py-3.5 px-4">Modul</th>}
               {isLoggedIn && <th className="py-3.5 px-4 text-center">Oylik To'lov</th>}
               {isLoggedIn && <th className="py-3.5 px-4 text-center">Kim oldi?</th>}
               {isLoggedIn && <th className="py-3.5 px-4 text-center w-28">Amallar</th>}
@@ -274,16 +278,18 @@ export default function StudentTable({
                     </span>
                   </td>
 
-                  {/* Modul */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${getModuleBadge(
-                        student.module || student.group_time
-                      )}`}
-                    >
-                      {student.module || student.group_time || 'Dasturlash asoslari'}
-                    </span>
-                  </td>
+                  {/* Modul - faqat Python bo'limida ko'rinadi */}
+                  {isPython && (
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${getModuleBadge(
+                          student.module || student.group_time
+                        )}`}
+                      >
+                        {student.module || student.group_time || 'Dasturlash asoslari'}
+                      </span>
+                    </td>
+                  )}
 
                   {/* Oylik To'lov - FAQAT login qilinganda ko'rinadi */}
                   {isLoggedIn && (

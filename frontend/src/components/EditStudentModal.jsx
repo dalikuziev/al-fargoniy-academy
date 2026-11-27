@@ -11,7 +11,9 @@ export default function EditStudentModal({
   onUpdateStudent,
   onDeleteStudent,
   onUpdatePaymentAmount,
+  currentCourse = 'python',
 }) {
+  const isPython = currentCourse === 'python';
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('300000');
@@ -201,24 +203,26 @@ export default function EditStudentModal({
             </select>
           </div>
 
-          {/* Modul */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-              <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              Modul *
-            </label>
-            <select
-              value={module}
-              onChange={(e) => setModule(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition cursor-pointer"
-            >
-              {MODULES.map((mod) => (
-                <option key={mod} value={mod} className="dark:bg-slate-800 dark:text-white">
-                  {mod}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Modul - faqat Python bo'limida ko'rinadi */}
+          {isPython && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                Modul *
+              </label>
+              <select
+                value={module}
+                onChange={(e) => setModule(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition cursor-pointer"
+              >
+                {MODULES.map((mod) => (
+                  <option key={mod} value={mod} className="dark:bg-slate-800 dark:text-white">
+                    {mod}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Tugmalar va O'chirish */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">

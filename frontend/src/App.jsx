@@ -149,10 +149,15 @@ export default function App() {
     user &&
       user.role !== 'viewer' &&
       user.can_edit !== false &&
-      (!user.allowed_course || user.allowed_course === currentCourse)
+      (!user.allowed_course || user.allowed_course === currentCourse) &&
+      (!user.forbidden_course || user.forbidden_course !== currentCourse)
   );
 
   const handlePromptReadOnly = () => {
+    if (user?.forbidden_course === currentCourse) {
+      showToast("Siz Python bo'limida faqat ko'rish rejimidasiz, o'zgartirish huquqi yo'q!", 'warning');
+      return;
+    }
     if (user?.allowed_course && user.allowed_course !== currentCourse) {
       showToast(`Siz faqat ${user.allowed_course === 'matematika' ? 'Matematika' : 'Python'} bo'limida o'zgartirish kirita olasiz!`, 'warning');
       return;
@@ -559,6 +564,7 @@ export default function App() {
           onOpenPhoneAction={(student) => setPhoneActionStudent(student)}
           onOpenEditAmount={(student, payment) => setEditAmountData({ student, payment })}
           togglingIds={togglingIds}
+          currentCourse={currentCourse}
         />
       </main>
 
@@ -575,6 +581,7 @@ export default function App() {
         onClose={() => setIsAddModalOpen(false)}
         departments={departments}
         onAddStudent={handleAddStudent}
+        currentCourse={currentCourse}
       />
 
       <EditStudentModal
@@ -585,6 +592,7 @@ export default function App() {
         onUpdateStudent={handleUpdateStudent}
         onDeleteStudent={handleDeleteStudent}
         onUpdatePaymentAmount={(payId, newAmt) => handleSaveAmount(editingStudent?.id, payId, newAmt)}
+        currentCourse={currentCourse}
       />
 
       <PaymentHistoryModal
