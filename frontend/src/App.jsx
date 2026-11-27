@@ -100,7 +100,18 @@ export default function App() {
       const saved = localStorage.getItem('al_farganiy_user');
       if (!saved) return null;
       const parsed = JSON.parse(saved);
-      if (parsed && parsed.name) {
+      if (!parsed || parsed.username === 'admin' || parsed.username === 'muhayyoxon') {
+        localStorage.removeItem('al_farganiy_user');
+        return null;
+      }
+      if (parsed.username === 'uchkoprik') {
+        parsed.allowed_department_id = 2;
+        parsed.forbidden_course = 'python';
+      } else if (parsed.username === 'yangiqorgon') {
+        parsed.allowed_department_id = 1;
+        parsed.forbidden_course = 'python';
+      }
+      if (parsed.name) {
         parsed.name = parsed.name.replace(/\s*\([Kk]o['`ʼ]rish\)/gi, '').trim();
       }
       return parsed;

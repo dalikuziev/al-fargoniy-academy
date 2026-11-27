@@ -57,22 +57,29 @@ def list_department_students(
     department_id: int,
     module: Optional[str] = Query(None, description="Modul bo'yicha filter (Dasturlash asoslari, Telegram bot, Web site)"),
     group_time: Optional[str] = Query(None, description="Eski moslik"),
-    search: Optional[str] = Query(None, description="Ism yoki telefon qidirish"),
-    month: str = Query("2026-10", description="To'lov oyi"),
+    search: Optional[str] = Query(None, description="Ism bo'yicha qidirish"),
+    course: str = Query("python", description="Kurs/Fan (python, matematika, fizika, ...)"),
+    month: Optional[str] = Query(None, description="To'lov oyi"),
     db: Session = Depends(get_db),
 ):
     """
-    Aynan shu filialga tegishli o'quvchilar ro'yxati.
+    Aynan shu filial va kursga tegishli o'quvchilar ro'yxati.
     """
+    if not month:
+        month = crud.get_current_uzb_month()
+
     dept = crud.get_department(db, department_id)
     if not dept:
         raise HTTPException(status_code=404, detail="Filial topilmadi")
+
+    crud.ensure_monthly_payments_for_students(db, month, course=course)
 
     students = crud.get_students(
         db,
         department_id=department_id,
         module=module or group_time,
         search=search,
+        course=course,
     )
 
     result = []
@@ -86,6 +93,7 @@ def list_department_students(
                 phone=s.phone,
                 module=s.group_time or "Dasturlash asoslari",
                 group_time=s.group_time or "Dasturlash asoslari",
+                course=getattr(s, "course", "python") or "python",
                 department_id=s.department_id,
                 department_name=dept.name,
                 is_active=s.is_active,

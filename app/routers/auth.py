@@ -123,20 +123,6 @@ def login(creds: LoginRequest, request: Request):
             "name": "Yangiqo'rg'on",
         }
 
-    # 4. Nazoratchi Administrator (Faqat ko'rish huquqi): admin / Aa909090
-    if username.lower() == "admin" and password == "Aa909090":
-        logger.info(f"AUDIT | Nazoratchi Administrator (Read-Only) tizimga kirdi | user='{username}' | IP={client_ip}")
-        return {
-            "token": "token_admin_viewer_session",
-            "username": "admin",
-            "role": "viewer",
-            "can_edit": False,
-            "allowed_course": None,
-            "forbidden_course": None,
-            "allowed_department_id": None,
-            "name": "Administrator",
-        }
-
     logger.warning(f"AUDIT | Muvaffaqiyatsiz kirish urinishi | user='{username}' | IP={client_ip}")
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
