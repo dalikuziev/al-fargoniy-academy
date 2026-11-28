@@ -19,6 +19,9 @@ const COURSE_ROUTES = {
   '/savodxonlik': 'savodxonlik',
   '/ingliz-tili': 'ingliz-tili',
   '/biologiya': 'biologiya',
+  '/ona-tili': 'ona-tili',
+  '/rus-tili': 'rus-tili',
+  '/frontend': 'frontend',
 };
 
 const getCourseFromUrl = () => {

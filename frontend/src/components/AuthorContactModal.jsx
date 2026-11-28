@@ -8,6 +8,9 @@ const COURSE_LABELS = {
   savodxonlik: 'Savodxonlik',
   'ingliz-tili': 'Ingliz tili',
   biologiya: 'Biologiya',
+  'ona-tili': 'Ona tili',
+  'rus-tili': 'Rus tili',
+  frontend: 'Frontend',
 };
 
 export default function AuthorContactModal({

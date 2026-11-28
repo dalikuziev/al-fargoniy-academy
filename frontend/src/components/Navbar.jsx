@@ -166,6 +166,12 @@ export default function Navbar({
               <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
               <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
               <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
+              <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
+              <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
+              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
+              <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
+              <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
+              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
             </select>
           </div>
 
@@ -267,6 +273,12 @@ export default function Navbar({
               <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
               <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
               <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
+              <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
+              <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
+              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
+              <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
+              <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
+              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
             </select>
           </div>
 
