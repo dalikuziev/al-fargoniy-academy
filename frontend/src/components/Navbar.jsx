@@ -127,8 +127,16 @@ export default function Navbar({
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-13 sm:h-20 gap-1.5 sm:gap-2 py-1.5 sm:py-0">
-          {/* Logo & Title */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Logo & Title - Bosilganda bosh sahifaga (Python) o'tadi */}
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              if (onNavigateCourse) onNavigateCourse('python');
+            }}
+            title="Bosh sahifaga (Python) o'tish"
+            className="flex items-center gap-2 sm:gap-3 shrink-0 cursor-pointer hover:opacity-90 active:scale-98 transition"
+          >
             <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-slate-950 flex items-center justify-center p-1 sm:p-1.5 shadow-md shadow-blue-500/10 ring-1 ring-slate-800 shrink-0">
               <img
                 src="/logo.png"
@@ -141,7 +149,7 @@ export default function Navbar({
                 Al-Farg'oniy
               </h1>
             </div>
-          </div>
+          </a>
 
           {/* Kurs tanlagich (Desktop / Planshet) */}
           <div className="hidden sm:flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-semibold shrink-0">
