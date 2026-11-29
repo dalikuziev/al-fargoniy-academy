@@ -4,7 +4,6 @@ import { X, PhoneCall, Send, Copy, Check, User } from 'lucide-react';
 const COURSE_LABELS = {
   python: 'Python',
   matematika: 'Matematika',
-  fizika: 'Fizika',
   savodxonlik: 'Savodxonlik',
   'ingliz-tili': 'Ingliz tili',
   biologiya: 'Biologiya',

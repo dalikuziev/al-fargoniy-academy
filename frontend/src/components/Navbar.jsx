@@ -162,13 +162,9 @@ export default function Navbar({
             >
               <option value="python" className="dark:bg-slate-800 dark:text-white">Python</option>
               <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
-              <option value="fizika" className="dark:bg-slate-800 dark:text-white">Fizika</option>
               <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
               <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
               <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
-              <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
-              <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
-              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
               <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
               <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
               <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
@@ -269,13 +265,9 @@ export default function Navbar({
             >
               <option value="python" className="dark:bg-slate-800 dark:text-white">Python</option>
               <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
-              <option value="fizika" className="dark:bg-slate-800 dark:text-white">Fizika</option>
               <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
               <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
               <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
-              <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
-              <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
-              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
               <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
               <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
               <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>

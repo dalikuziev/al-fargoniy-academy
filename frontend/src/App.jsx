@@ -15,7 +15,6 @@ import { api } from './api';
 
 const COURSE_ROUTES = {
   '/matematika': 'matematika',
-  '/fizika': 'fizika',
   '/savodxonlik': 'savodxonlik',
   '/ingliz-tili': 'ingliz-tili',
   '/biologiya': 'biologiya',
