@@ -41,6 +41,8 @@ def verify_write_permission(request: Request) -> Optional[dict]:
         return {"forbidden_course": "python", "allowed_department_id": 2, "dept_name": "Uchko'prik"}
     if "token_yangiqorgon_session" in auth_header:
         return {"forbidden_course": "python", "allowed_department_id": 1, "dept_name": "Yangiqo'rg'on"}
+    if "token_bogdod_session" in auth_header:
+        return {"forbidden_course": "python", "allowed_department_id": 3, "dept_name": "Bog'dod"}
     return None
 
 
@@ -121,6 +123,20 @@ def login(creds: LoginRequest, request: Request):
             "forbidden_course": "python",
             "allowed_department_id": 1,
             "name": "Yangiqo'rg'on",
+        }
+
+    # 4. Bog'dod filiali admini (Pythondan tashqari hamma fanda faqat Bog'dod filialiga ruxsat): bogdod / bog909090
+    if username.lower() == "bogdod" and password == "bog909090":
+        logger.info(f"AUDIT | Bog'dod filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
+        return {
+            "token": "token_bogdod_session",
+            "username": "bogdod",
+            "role": "editor",
+            "can_edit": True,
+            "allowed_course": None,
+            "forbidden_course": "python",
+            "allowed_department_id": 3,
+            "name": "Bog'dod",
         }
 
     logger.warning(f"AUDIT | Muvaffaqiyatsiz kirish urinishi | user='{username}' | IP={client_ip}")

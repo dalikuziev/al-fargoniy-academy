@@ -112,6 +112,9 @@ export default function App() {
       } else if (parsed.username === 'yangiqorgon') {
         parsed.allowed_department_id = 1;
         parsed.forbidden_course = 'python';
+      } else if (parsed.username === 'bogdod') {
+        parsed.allowed_department_id = 3;
+        parsed.forbidden_course = 'python';
       }
       if (parsed.name) {
         parsed.name = parsed.name.replace(/\s*\([Kk]o['`ʼ]rish\)/gi, '').trim();

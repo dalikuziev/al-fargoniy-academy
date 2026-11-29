@@ -31,4 +31,13 @@ def seed_database(db: Session):
         )
         db.add(dept2)
 
+    dept3 = db.query(models.Department).filter_by(code="bogdod").first()
+    if not dept3:
+        dept3 = models.Department(
+            name="Bog'dod",
+            code="bogdod",
+            description="Al-Farg'oniy Academy Bog'dod filiali",
+        )
+        db.add(dept3)
+
     db.commit()

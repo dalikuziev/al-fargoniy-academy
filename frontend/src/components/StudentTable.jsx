@@ -187,23 +187,23 @@ export default function StudentTable({
                   <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs font-bold">
                     <button
                       type="button"
-                      onClick={canEdit ? () => onSwitchRecipient(student, payment, 'admin') : onPromptReadOnly}
+                      onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'admin') : () => onPromptReadOnly(student)}
                       className={`px-3 py-1 rounded-lg transition-all ${
                         currentRecipient === 'admin'
                           ? 'bg-purple-600 text-white shadow-xs'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      } ${!canEdit ? 'cursor-default' : 'cursor-pointer'}`}
+                      } ${!rowCanEdit(student) ? 'cursor-default' : 'cursor-pointer'}`}
                     >
                       Admin
                     </button>
                     <button
                       type="button"
-                      onClick={canEdit ? () => onSwitchRecipient(student, payment, 'domla') : onPromptReadOnly}
+                      onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'domla') : () => onPromptReadOnly(student)}
                       className={`px-3 py-1 rounded-lg transition-all ${
                         currentRecipient === 'domla'
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      } ${!canEdit ? 'cursor-default' : 'cursor-pointer'}`}
+                      } ${!rowCanEdit(student) ? 'cursor-default' : 'cursor-pointer'}`}
                     >
                       Domla
                     </button>
@@ -346,26 +346,26 @@ export default function StudentTable({
                         <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/70 dark:border-slate-700 text-xs font-bold">
                           <button
                             type="button"
-                            onClick={canEdit ? () => onSwitchRecipient(student, payment, 'admin') : onPromptReadOnly}
-                            title={!canEdit ? "Faqat ko'rish rejimi" : "Admin qilib belgilash"}
+                            onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'admin') : () => onPromptReadOnly(student)}
+                            title={!rowCanEdit(student) ? "Faqat ko'rish rejimi" : "Admin qilib belgilash"}
                             className={`px-3 py-1 rounded-lg transition-all ${
                               currentRecipient === 'admin'
                                 ? 'bg-purple-600 text-white shadow-sm shadow-purple-500/25'
                                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                            } ${!canEdit ? 'cursor-default' : 'cursor-pointer'}`}
+                            } ${!rowCanEdit(student) ? 'cursor-default' : 'cursor-pointer'}`}
                           >
                             Admin
                           </button>
 
                           <button
                             type="button"
-                            onClick={canEdit ? () => onSwitchRecipient(student, payment, 'domla') : onPromptReadOnly}
-                            title={!canEdit ? "Faqat ko'rish rejimi" : "Domla qilib belgilash"}
+                            onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'domla') : () => onPromptReadOnly(student)}
+                            title={!rowCanEdit(student) ? "Faqat ko'rish rejimi" : "Domla qilib belgilash"}
                             className={`px-3 py-1 rounded-lg transition-all ${
                               currentRecipient === 'domla'
                                 ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/25'
                                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                            } ${!canEdit ? 'cursor-default' : 'cursor-pointer'}`}
+                            } ${!rowCanEdit(student) ? 'cursor-default' : 'cursor-pointer'}`}
                           >
                             Domla
                           </button>
