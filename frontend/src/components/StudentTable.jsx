@@ -15,10 +15,10 @@ export default function StudentTable({
   onOpenHistory,
   onOpenPhoneAction,
   togglingIds = new Set(),
-  currentCourse = 'python',
+  currentCourse = 'backend',
   allowedDepartmentId = null,
 }) {
-  const isPython = currentCourse === 'python';
+  const isBackend = currentCourse === 'backend' || currentCourse === 'python';
   const rowCanEdit = (st) =>
     canEdit && (!allowedDepartmentId || Number(st?.department_id) === Number(allowedDepartmentId));
   if (loading && (!students || students.length === 0)) {
@@ -94,7 +94,7 @@ export default function StudentTable({
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                         {student.department_name || "Yangiqo'rg'on"}
                       </span>
-                      {isPython && (
+                      {isBackend && (
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getModuleBadge(student.module || student.group_time)}`}>
                           {student.module || student.group_time || 'Dasturlash asoslari'}
                         </span>
@@ -226,7 +226,7 @@ export default function StudentTable({
               <th className="py-3.5 px-4">Ism, Familya</th>
               {isLoggedIn && <th className="py-3.5 px-4">Telefon</th>}
               <th className="py-3.5 px-4">Filial</th>
-              {isPython && <th className="py-3.5 px-4">Modul</th>}
+              {isBackend && <th className="py-3.5 px-4">Modul</th>}
               {isLoggedIn && <th className="py-3.5 px-4 text-center">Oylik To'lov</th>}
               {isLoggedIn && <th className="py-3.5 px-4 text-center">Kim oldi?</th>}
               {isLoggedIn && <th className="py-3.5 px-4 text-center w-28">Amallar</th>}
@@ -281,8 +281,8 @@ export default function StudentTable({
                     </span>
                   </td>
 
-                  {/* Modul - faqat Python bo'limida ko'rinadi */}
-                  {isPython && (
+                  {/* Modul - faqat Backend bo'limida ko'rinadi */}
+                  {isBackend && (
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${getModuleBadge(

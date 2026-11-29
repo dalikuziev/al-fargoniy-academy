@@ -8,10 +8,10 @@ export default function AddStudentModal({
   onClose,
   departments,
   onAddStudent,
-  currentCourse = 'python',
+  currentCourse = 'backend',
   allowedDepartmentId = null,
 }) {
-  const isPython = currentCourse === 'python';
+  const isBackend = currentCourse === 'backend' || currentCourse === 'python';
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('+998');
   const [amount, setAmount] = useState('300000');
@@ -184,8 +184,8 @@ export default function AddStudentModal({
             </select>
           </div>
 
-          {/* Modul - faqat Python bo'limida ko'rinadi */}
-          {isPython && (
+          {/* Modul - faqat Backend bo'limida ko'rinadi */}
+          {isBackend && (
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1">
                 <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />

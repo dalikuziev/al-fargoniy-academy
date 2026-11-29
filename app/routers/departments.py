@@ -10,16 +10,20 @@ router = APIRouter(prefix="/departments", tags=["Filiallar (Branches)"])
 
 @router.get("", response_model=List[schemas.DepartmentOut])
 def list_departments(
-    course: str = Query("python", description="Kurs (python yoki matematika)"),
+    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
     db: Session = Depends(get_db),
 ):
     """
-    Barcha filiallar ro'yxati (Yangiqo'rg'on va Uchko'prik).
+    Barcha filiallar ro'yxati (Yangiqo'rg'on, Uchko'prik, Bog'dod).
     """
     departments = crud.get_departments(db)
     result = []
     for d in departments:
-        c_students = [s for s in d.students if getattr(s, "course", "python") == course and s.is_active]
+        c_students = [
+            s for s in d.students
+            if (getattr(s, "course", "backend") in (course, "python" if course in ("backend", "python") else ""))
+            and s.is_active
+        ]
         dept_dict = schemas.DepartmentOut(
             id=d.id,
             name=d.name,
@@ -58,7 +62,7 @@ def list_department_students(
     module: Optional[str] = Query(None, description="Modul bo'yicha filter (Dasturlash asoslari, Telegram bot, Web site)"),
     group_time: Optional[str] = Query(None, description="Eski moslik"),
     search: Optional[str] = Query(None, description="Ism bo'yicha qidirish"),
-    course: str = Query("python", description="Kurs/Fan (python, matematika, fizika, ...)"),
+    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
     month: Optional[str] = Query(None, description="To'lov oyi"),
     db: Session = Depends(get_db),
 ):
@@ -93,7 +97,7 @@ def list_department_students(
                 phone=s.phone,
                 module=s.group_time or "Dasturlash asoslari",
                 group_time=s.group_time or "Dasturlash asoslari",
-                course=getattr(s, "course", "python") or "python",
+                course=getattr(s, "course", "backend") or "backend",
                 department_id=s.department_id,
                 department_name=dept.name,
                 is_active=s.is_active,

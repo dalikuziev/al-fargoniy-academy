@@ -14,23 +14,25 @@ import Toast from './components/Toast';
 import { api } from './api';
 
 const COURSE_ROUTES = {
-  '/matematika': 'matematika',
-  '/savodxonlik': 'savodxonlik',
-  '/ingliz-tili': 'ingliz-tili',
+  '/backend': 'backend',
+  '/python': 'backend',
   '/biologiya': 'biologiya',
+  '/frontend': 'frontend',
+  '/ingliz-tili': 'ingliz-tili',
+  '/matematika': 'matematika',
   '/ona-tili': 'ona-tili',
   '/rus-tili': 'rus-tili',
-  '/frontend': 'frontend',
+  '/savodxonlik': 'savodxonlik',
 };
 
 const getCourseFromUrl = () => {
-  if (typeof window === 'undefined') return 'python';
+  if (typeof window === 'undefined') return 'backend';
   const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-  return COURSE_ROUTES[cleanPath] || 'python';
+  return COURSE_ROUTES[cleanPath] || 'backend';
 };
 
 export default function App() {
-  // Course State: 'python' (default) yoki 'matematika', 'fizika', 'savodxonlik', 'ingliz-tili', 'biologiya'
+  // Course State: 'backend' (default) yoki 'biologiya', 'frontend', 'ingliz-tili', 'matematika', 'ona-tili', 'rus-tili', 'savodxonlik'
   const [currentCourse, setCurrentCourse] = useState(getCourseFromUrl);
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function App() {
   }, []);
 
   const navigateToCourse = (course) => {
-    const targetUrl = course === 'python' ? '/' : `/${course}`;
+    const targetUrl = course === 'backend' ? '/' : `/${course}`;
     if (window.location.pathname !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
       setCurrentCourse(course);
@@ -108,13 +110,13 @@ export default function App() {
       }
       if (parsed.username === 'uchkoprik') {
         parsed.allowed_department_id = 2;
-        parsed.forbidden_course = 'python';
+        parsed.forbidden_course = 'backend';
       } else if (parsed.username === 'yangiqorgon') {
         parsed.allowed_department_id = 1;
-        parsed.forbidden_course = 'python';
+        parsed.forbidden_course = 'backend';
       } else if (parsed.username === 'bogdod') {
         parsed.allowed_department_id = 3;
-        parsed.forbidden_course = 'python';
+        parsed.forbidden_course = 'backend';
       }
       if (parsed.name) {
         parsed.name = parsed.name.replace(/\s*\([Kk]o['`ʼ]rish\)/gi, '').trim();
@@ -169,16 +171,16 @@ export default function App() {
 
   const handlePromptReadOnly = (student = null) => {
     if (user?.forbidden_course === currentCourse) {
-      showToast("Siz Python bo'limida faqat ko'rish rejimidasiz, o'zgartirish huquqi yo'q!", 'warning');
+      showToast("Siz Backend bo'limida faqat ko'rish rejimidasiz, o'zgartirish huquqi yo'q!", 'warning');
       return;
     }
     if (user?.allowed_department_id && student && Number(student.department_id) !== Number(user.allowed_department_id)) {
-      const branchLabel = user.allowed_department_id === 1 ? "Yangiqo'rg'on" : "Uchko'prik";
+      const branchLabel = user.allowed_department_id === 1 ? "Yangiqo'rg'on" : (user.allowed_department_id === 2 ? "Uchko'prik" : "Bog'dod");
       showToast(`Siz faqat ${branchLabel} filiali o'quvchilarini o'zgartira olasiz!`, 'warning');
       return;
     }
     if (user?.allowed_course && user.allowed_course !== currentCourse) {
-      showToast(`Siz faqat ${user.allowed_course === 'matematika' ? 'Matematika' : 'Python'} bo'limida o'zgartirish kirita olasiz!`, 'warning');
+      showToast(`Siz faqat ${user.allowed_course === 'matematika' ? 'Matematika' : 'Backend'} bo'limida o'zgartirish kirita olasiz!`, 'warning');
       return;
     }
     showToast("Siz faqat ko'rish rejimidasiz, ma'lumotlarni o'zgartirish huquqi yo'q!", 'warning');

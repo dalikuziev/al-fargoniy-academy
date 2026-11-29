@@ -61,8 +61,8 @@ class StudentBase(BaseModel):
     phone: str = Field(..., description="Telefon raqami (majburiy, masalan: +998911530608)")
     module: str = Field(default="Dasturlash asoslari", description="Modul (Dasturlash asoslari, Telegram bot, Web site)")
     group_time: Optional[str] = Field(default=None, description="Eski moslik uchun")
-    department_id: int = Field(..., description="Filial ID (1: Yangiqo'rg'on, 2: Uchko'prik)")
-    course: str = Field(default="python", description="Kurs/Fan (python yoki matematika)")
+    department_id: int = Field(..., description="Filial ID (1: Yangiqo'rg'on, 2: Uchko'prik, 3: Bog'dod)")
+    course: str = Field(default="backend", description="Kurs/Fan (backend, frontend, matematika, ...)")
 
     @field_validator("phone")
     @classmethod
@@ -148,7 +148,7 @@ class DepartmentOut(DepartmentBase):
 # ==========================================
 class PaymentSummaryOut(BaseModel):
     month: str
-    course: str = "python"
+    course: str = "backend"
     department_id: Optional[int] = None
     total_students: int
     paid_count: int

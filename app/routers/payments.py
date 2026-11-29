@@ -23,7 +23,7 @@ def toggle_payment_status(
     if existing_pay.student:
         check_course_write_access(
             auth_scope,
-            getattr(existing_pay.student, "course", "python"),
+            getattr(existing_pay.student, "course", "backend"),
             existing_pay.student.department_id,
         )
     payment = crud.toggle_payment_status(db, payment_id, toggle_data)
@@ -50,7 +50,7 @@ def quick_toggle_student_payment(
     student = crud.get_student(db, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(auth_scope, getattr(student, "course", "python"), student.department_id)
+    check_course_write_access(auth_scope, getattr(student, "course", "backend"), student.department_id)
 
     payment = crud.get_payment_by_student_and_month(db, student_id, month)
 
@@ -93,7 +93,7 @@ def update_payment(
     if existing_pay.student:
         check_course_write_access(
             auth_scope,
-            getattr(existing_pay.student, "course", "python"),
+            getattr(existing_pay.student, "course", "backend"),
             existing_pay.student.department_id,
         )
     payment = crud.update_payment(db, payment_id, payment_in)
@@ -109,7 +109,7 @@ def record_payment(
     student = crud.get_student(db, payment_in.student_id)
     if not student:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(auth_scope, getattr(student, "course", "python"), student.department_id)
+    check_course_write_access(auth_scope, getattr(student, "course", "backend"), student.department_id)
     return crud.create_or_update_payment(db, payment_in)
 
 
@@ -124,7 +124,7 @@ def list_student_payments(student_id: int, db: Session = Depends(get_db)):
 @router.get("/summary", response_model=schemas.PaymentSummaryOut)
 def get_payment_summary(
     month: Optional[str] = Query(None, description="To'lov oyi"),
-    course: str = Query("python", description="Kurs/Fan (python yoki matematika)"),
+    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
     department_id: Optional[int] = Query(None, description="Filial ID bo'yicha filter"),
     db: Session = Depends(get_db),
 ):

@@ -16,7 +16,7 @@ def list_students(
     module: Optional[str] = Query(None, description="Modul bo'yicha filter (Dasturlash asoslari, Telegram bot, Web site)"),
     group_time: Optional[str] = Query(None, description="Eski moslik"),
     search: Optional[str] = Query(None, description="Ism yoki telefon qidirish"),
-    course: str = Query("python", description="Kurs/Fan (python yoki matematika)"),
+    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
     month: Optional[str] = Query(None, description="Ko'rsatiladigan to'lov oyi"),
     skip: int = Query(0, ge=0),
     limit: int = Query(200, ge=1, le=500),
@@ -46,7 +46,7 @@ def list_students(
                 phone=s.phone,
                 module=s.group_time or "Dasturlash asoslari",
                 group_time=s.group_time or "Dasturlash asoslari",
-                course=getattr(s, "course", "python") or "python",
+                course=getattr(s, "course", "backend") or "backend",
                 department_id=s.department_id,
                 department_name=s.department.name if s.department else None,
                 is_active=s.is_active,
@@ -78,7 +78,7 @@ def get_student(
         phone=student.phone,
         module=student.group_time or "Dasturlash asoslari",
         group_time=student.group_time or "Dasturlash asoslari",
-        course=getattr(student, "course", "python") or "python",
+        course=getattr(student, "course", "backend") or "backend",
         department_id=student.department_id,
         department_name=student.department.name if student.department else None,
         is_active=student.is_active,
@@ -129,7 +129,7 @@ def create_student(
         phone=student.phone,
         module=student.group_time or "Dasturlash asoslari",
         group_time=student.group_time or "Dasturlash asoslari",
-        course=getattr(student, "course", "python") or "python",
+        course=getattr(student, "course", "backend") or "backend",
         department_id=student.department_id,
         department_name=dept.name,
         is_active=student.is_active,
@@ -149,9 +149,9 @@ def update_student(
     existing = crud.get_student(db, student_id)
     if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(auth_scope, getattr(existing, "course", "python"), existing.department_id)
+    check_course_write_access(auth_scope, getattr(existing, "course", "backend"), existing.department_id)
     if student_in.department_id is not None:
-        check_course_write_access(auth_scope, getattr(existing, "course", "python"), student_in.department_id)
+        check_course_write_access(auth_scope, getattr(existing, "course", "backend"), student_in.department_id)
     student = crud.update_student(db, student_id, student_in)
     logger.info(f"AUDIT | O'quvchi tahrirlandi: id={student_id}, ism='{student.full_name}'")
     return student
@@ -166,7 +166,7 @@ def delete_student(
     existing = crud.get_student(db, student_id)
     if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(auth_scope, getattr(existing, "course", "python"), existing.department_id)
+    check_course_write_access(auth_scope, getattr(existing, "course", "backend"), existing.department_id)
     crud.delete_student(db, student_id)
     logger.warning(f"AUDIT | O'quvchi o'chirildi: id={student_id}")
     return None

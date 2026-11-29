@@ -32,7 +32,7 @@ class Student(Base):
     raw_name = Column(String(150), nullable=True)
     phone = Column(String(50), nullable=False, index=True)
     group_time = Column(String(50), nullable=False, default="Dasturlash asoslari", index=True) # Modul nomi saqlanadi
-    course = Column(String(50), nullable=False, default="python", index=True) # "python" yoki "matematika"
+    course = Column(String(50), nullable=False, default="backend", index=True) # "backend", "frontend", "matematika", h.k.
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=utc_now)
 

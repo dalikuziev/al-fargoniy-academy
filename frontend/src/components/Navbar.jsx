@@ -86,7 +86,7 @@ export default function Navbar({
   onOpenLogin,
   onLogout,
   teacherName = "Diyorbek Aliqo'ziyev",
-  currentCourse = "python",
+  currentCourse = "backend",
   onNavigateCourse,
 }) {
   const [currentDateInfo, setCurrentDateInfo] = useState(() => getUzbekistanDateInfo());
@@ -127,14 +127,14 @@ export default function Navbar({
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-13 sm:h-20 gap-1.5 sm:gap-2 py-1.5 sm:py-0">
-          {/* Logo & Title - Bosilganda bosh sahifaga (Python) o'tadi */}
+          {/* Logo & Title - Bosilganda bosh sahifaga (Backend) o'tadi */}
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
-              if (onNavigateCourse) onNavigateCourse('python');
+              if (onNavigateCourse) onNavigateCourse('backend');
             }}
-            title="Bosh sahifaga (Python) o'tish"
+            title="Bosh sahifaga (Backend) o'tish"
             className="flex items-center gap-2 sm:gap-3 shrink-0 cursor-pointer hover:opacity-90 active:scale-98 transition"
           >
             <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-slate-950 flex items-center justify-center p-1 sm:p-1.5 shadow-md shadow-blue-500/10 ring-1 ring-slate-800 shrink-0">
@@ -151,23 +151,23 @@ export default function Navbar({
             </div>
           </a>
 
-          {/* Kurs tanlagich (Desktop / Planshet) */}
+          {/* Kurs tanlagich (Desktop / Planshet) - Alifbo bo'yicha tartiblangan */}
           <div className="hidden sm:flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-semibold shrink-0">
             <BookOpen className="w-3.5 h-3.5 ml-1 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <select
-              value={currentCourse}
+              value={currentCourse === 'python' ? 'backend' : currentCourse}
               onChange={(e) => onNavigateCourse && onNavigateCourse(e.target.value)}
               title="Bo'limni tanlash"
               className="bg-transparent text-slate-800 dark:text-slate-200 font-bold focus:outline-none cursor-pointer pr-1 py-1 text-xs sm:text-sm"
             >
-              <option value="python" className="dark:bg-slate-800 dark:text-white">Python</option>
-              <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
-              <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
-              <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
+              <option value="backend" className="dark:bg-slate-800 dark:text-white">Backend</option>
               <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
+              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
+              <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
+              <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
               <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
               <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
-              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
+              <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
             </select>
           </div>
 
@@ -255,22 +255,22 @@ export default function Navbar({
 
         {/* Mobil ekranlar uchun 2-qator: Bo'lim, Ustoz, Sana (hech narsa siqilib qolmasligi uchun) */}
         <div className="flex sm:hidden items-center justify-between gap-1.5 pb-2 pt-0.5 border-t border-slate-100 dark:border-slate-800/80">
-          {/* Kurs tanlagich */}
+          {/* Kurs tanlagich (Mobil) - Alifbo bo'yicha tartiblangan */}
           <div className="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800 px-1.5 py-1 rounded-lg border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold shrink-0">
             <BookOpen className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <select
-              value={currentCourse}
+              value={currentCourse === 'python' ? 'backend' : currentCourse}
               onChange={(e) => onNavigateCourse && onNavigateCourse(e.target.value)}
               className="bg-transparent text-slate-800 dark:text-slate-200 font-bold focus:outline-none cursor-pointer"
             >
-              <option value="python" className="dark:bg-slate-800 dark:text-white">Python</option>
-              <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
-              <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
-              <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
+              <option value="backend" className="dark:bg-slate-800 dark:text-white">Backend</option>
               <option value="biologiya" className="dark:bg-slate-800 dark:text-white">Biologiya</option>
+              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
+              <option value="ingliz-tili" className="dark:bg-slate-800 dark:text-white">Ingliz tili</option>
+              <option value="matematika" className="dark:bg-slate-800 dark:text-white">Matematika</option>
               <option value="ona-tili" className="dark:bg-slate-800 dark:text-white">Ona tili</option>
               <option value="rus-tili" className="dark:bg-slate-800 dark:text-white">Rus tili</option>
-              <option value="frontend" className="dark:bg-slate-800 dark:text-white">Frontend</option>
+              <option value="savodxonlik" className="dark:bg-slate-800 dark:text-white">Savodxonlik</option>
             </select>
           </div>
 

@@ -2,27 +2,28 @@ import React, { useState } from 'react';
 import { X, PhoneCall, Send, Copy, Check, User } from 'lucide-react';
 
 const COURSE_LABELS = {
-  python: 'Python',
-  matematika: 'Matematika',
-  savodxonlik: 'Savodxonlik',
-  'ingliz-tili': 'Ingliz tili',
+  backend: 'Backend',
+  python: 'Backend',
   biologiya: 'Biologiya',
+  frontend: 'Frontend',
+  'ingliz-tili': 'Ingliz tili',
+  matematika: 'Matematika',
   'ona-tili': 'Ona tili',
   'rus-tili': 'Rus tili',
-  frontend: 'Frontend',
+  savodxonlik: 'Savodxonlik',
 };
 
 export default function AuthorContactModal({
   isOpen,
   onClose,
   teacherName = "Diyorbek Aliqo'ziyev",
-  course = "python",
+  course = "backend",
 }) {
   const [copied, setCopied] = useState(false);
   const phoneNumber = '+998992166020';
   const displayPhone = '+998 99 216 60 20';
   const telegramUrl = 'https://t.me/dalikuziev';
-  const courseLabel = COURSE_LABELS[course] || 'Python';
+  const courseLabel = COURSE_LABELS[course] || 'Backend';
 
   if (!isOpen) return null;
 

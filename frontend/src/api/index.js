@@ -54,7 +54,7 @@ export const api = {
 
   createStudent: async (studentData, month = '2026-11') => {
     const res = await apiClient.post('/students', studentData, {
-      params: { month, course: studentData?.course || 'python' },
+      params: { month, course: studentData?.course || 'backend' },
     });
     return res.data;
   },

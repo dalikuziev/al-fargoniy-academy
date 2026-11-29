@@ -19,9 +19,9 @@ export default function DepartmentTabs({
   canEdit = true,
   onPromptLogin,
   onPromptReadOnly,
-  currentCourse = 'python',
+  currentCourse = 'backend',
 }) {
-  const isPython = currentCourse === 'python';
+  const isBackend = currentCourse === 'backend' || currentCourse === 'python';
 
   return (
     <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-3.5 sm:p-5 shadow-sm space-y-3 sm:space-y-4 transition-colors">
@@ -70,9 +70,9 @@ export default function DepartmentTabs({
         )}
       </div>
 
-      {/* 2-qator: Modullar (faqat Python), Status Filter (faqat Python + login) va Qidiruv (hamma fanlar) */}
+      {/* 2-qator: Modullar (faqat Backend), Status Filter (faqat Backend + login) va Qidiruv (hamma fanlar) */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t border-slate-100 dark:border-slate-700/60">
-        {isPython ? (
+        {isBackend ? (
           <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none">
             {MODULES.map((mod) => (
               <button
@@ -92,9 +92,9 @@ export default function DepartmentTabs({
           <div className="hidden lg:block" />
         )}
 
-        {/* O'ng tomon: Status Filter (faqat Python) va Qidiruv */}
+        {/* O'ng tomon: Status Filter (faqat Backend) va Qidiruv */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          {isPython && isLoggedIn && (
+          {isBackend && isLoggedIn && (
             <div className="relative">
               <select
                 value={statusFilter}

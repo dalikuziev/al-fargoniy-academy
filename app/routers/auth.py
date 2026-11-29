@@ -38,11 +38,11 @@ def verify_write_permission(request: Request) -> Optional[dict]:
             detail="Siz faqat ko'rish rejimidasiz. Ma'lumotlarni o'zgartirish huquqi yo'q!",
         )
     if "token_uchkoprik_session" in auth_header:
-        return {"forbidden_course": "python", "allowed_department_id": 2, "dept_name": "Uchko'prik"}
+        return {"forbidden_course": "backend", "allowed_department_id": 2, "dept_name": "Uchko'prik"}
     if "token_yangiqorgon_session" in auth_header:
-        return {"forbidden_course": "python", "allowed_department_id": 1, "dept_name": "Yangiqo'rg'on"}
+        return {"forbidden_course": "backend", "allowed_department_id": 1, "dept_name": "Yangiqo'rg'on"}
     if "token_bogdod_session" in auth_header:
-        return {"forbidden_course": "python", "allowed_department_id": 3, "dept_name": "Bog'dod"}
+        return {"forbidden_course": "backend", "allowed_department_id": 3, "dept_name": "Bog'dod"}
     return None
 
 
@@ -54,13 +54,15 @@ def check_course_write_access(
     """Foydalanuvchining tanlangan kurs va filialda o'zgartirish kiritish huquqini tekshirish."""
     if not auth_scope:
         return
-    course_val = target_course or "python"
+    course_val = target_course or "backend"
+    if course_val == "python":
+        course_val = "backend"
     forbidden_course = auth_scope.get("forbidden_course")
     allowed_course = auth_scope.get("allowed_course")
     allowed_dept_id = auth_scope.get("allowed_department_id")
     dept_name = auth_scope.get("dept_name", "o'z filialingiz")
 
-    if forbidden_course and course_val == forbidden_course:
+    if forbidden_course and (course_val == forbidden_course or (forbidden_course == "backend" and course_val in ("backend", "python"))):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Siz {forbidden_course.capitalize()} bo'limida faqat ko'rish rejimidasiz. O'zgartirish huquqi yo'q!",
@@ -97,7 +99,7 @@ def login(creds: LoginRequest, request: Request):
             "name": "Diyorbek Aliqo'ziyev",
         }
 
-    # 2. Uchko'prik filiali admini (Pythondan tashqari hamma fanda faqat Uchko'prik filialiga ruxsat): uchkoprik / uch909090
+    # 2. Uchko'prik filiali admini (Backenddan tashqari hamma fanda faqat Uchko'prik filialiga ruxsat): uchkoprik / uch909090
     if username.lower() == "uchkoprik" and password == "uch909090":
         logger.info(f"AUDIT | Uchko'prik filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
         return {
@@ -106,12 +108,12 @@ def login(creds: LoginRequest, request: Request):
             "role": "editor",
             "can_edit": True,
             "allowed_course": None,
-            "forbidden_course": "python",
+            "forbidden_course": "backend",
             "allowed_department_id": 2,
             "name": "Uchko'prik",
         }
 
-    # 3. Yangiqo'rg'on filiali admini (Pythondan tashqari hamma fanda faqat Yangiqo'rg'on filialiga ruxsat): yangiqorgon / yan909090
+    # 3. Yangiqo'rg'on filiali admini (Backenddan tashqari hamma fanda faqat Yangiqo'rg'on filialiga ruxsat): yangiqorgon / yan909090
     if username.lower() == "yangiqorgon" and password == "yan909090":
         logger.info(f"AUDIT | Yangiqo'rg'on filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
         return {
@@ -120,12 +122,12 @@ def login(creds: LoginRequest, request: Request):
             "role": "editor",
             "can_edit": True,
             "allowed_course": None,
-            "forbidden_course": "python",
+            "forbidden_course": "backend",
             "allowed_department_id": 1,
             "name": "Yangiqo'rg'on",
         }
 
-    # 4. Bog'dod filiali admini (Pythondan tashqari hamma fanda faqat Bog'dod filialiga ruxsat): bogdod / bog909090
+    # 4. Bog'dod filiali admini (Backenddan tashqari hamma fanda faqat Bog'dod filialiga ruxsat): bogdod / bog909090
     if username.lower() == "bogdod" and password == "bog909090":
         logger.info(f"AUDIT | Bog'dod filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
         return {
@@ -134,7 +136,7 @@ def login(creds: LoginRequest, request: Request):
             "role": "editor",
             "can_edit": True,
             "allowed_course": None,
-            "forbidden_course": "python",
+            "forbidden_course": "backend",
             "allowed_department_id": 3,
             "name": "Bog'dod",
         }

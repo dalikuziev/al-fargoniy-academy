@@ -49,13 +49,15 @@ def ensure_database_schema(eng):
         with eng.connect() as conn:
             try:
                 conn.execute(text("SELECT course FROM students LIMIT 1"))
+                conn.execute(text("UPDATE students SET course = 'backend' WHERE course = 'python' OR course IS NULL"))
+                conn.commit()
             except Exception:
                 try:
                     conn.rollback()
                 except Exception:
                     pass
                 try:
-                    conn.execute(text("ALTER TABLE students ADD COLUMN course VARCHAR(50) DEFAULT 'python'"))
+                    conn.execute(text("ALTER TABLE students ADD COLUMN course VARCHAR(50) DEFAULT 'backend'"))
                     conn.commit()
                     logger.info("Auto-migration: 'students' jadvaliga 'course' ustuni muvaffaqiyatli qo'shildi.")
                 except Exception as exc:

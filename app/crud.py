@@ -53,7 +53,7 @@ def get_students(
     module: Optional[str] = None,
     group_time: Optional[str] = None,
     search: Optional[str] = None,
-    course: str = "python",
+    course: str = "backend",
     is_active: Optional[bool] = None,
     skip: int = 0,
     limit: int = 200,
@@ -61,7 +61,10 @@ def get_students(
     query = db.query(models.Student)
 
     if course:
-        query = query.filter(models.Student.course == course)
+        if course in ("backend", "python"):
+            query = query.filter(models.Student.course.in_(["backend", "python"]))
+        else:
+            query = query.filter(models.Student.course == course)
 
     if department_id is not None:
         query = query.filter(models.Student.department_id == department_id)
@@ -86,7 +89,9 @@ def get_student(db: Session, student_id: int) -> Optional[models.Student]:
 
 def create_student(db: Session, student_in: schemas.StudentCreate) -> models.Student:
     mod = student_in.module or student_in.group_time or "Dasturlash asoslari"
-    crs = student_in.course or "python"
+    crs = student_in.course or "backend"
+    if crs == "python":
+        crs = "backend"
     db_student = models.Student(
         department_id=student_in.department_id,
         full_name=student_in.full_name,
@@ -288,7 +293,7 @@ def update_payment(db: Session, payment_id: int, payment_in: schemas.PaymentUpda
     return payment
 
 
-def ensure_monthly_payments_for_students(db: Session, month: str, course: Optional[str] = "python"):
+def ensure_monthly_payments_for_students(db: Session, month: str, course: Optional[str] = "backend"):
     """
     Barcha faol o'quvchilarni tanlangan oyga 100% avtomatik o'tkazish.
     Agar yangi oy (masalan Dekabr) kelsa, barcha o'quvchilar avtomatik o'tadi (is_paid=False),
@@ -297,7 +302,10 @@ def ensure_monthly_payments_for_students(db: Session, month: str, course: Option
     """
     query = db.query(models.Student).filter(models.Student.is_active == True)
     if course:
-        query = query.filter(models.Student.course == course)
+        if course in ("backend", "python"):
+            query = query.filter(models.Student.course.in_(["backend", "python"]))
+        else:
+            query = query.filter(models.Student.course == course)
     active_students = query.all()
     created_or_cleaned = False
     for s in active_students:
@@ -344,7 +352,7 @@ def get_payment_summary(
     db: Session,
     month: Optional[str] = None,
     department_id: Optional[int] = None,
-    course: str = "python",
+    course: str = "backend",
 ) -> dict:
     if not month:
         month = get_current_uzb_month()
@@ -352,7 +360,10 @@ def get_payment_summary(
 
     students_query = db.query(models.Student).filter(models.Student.is_active == True)
     if course:
-        students_query = students_query.filter(models.Student.course == course)
+        if course in ("backend", "python"):
+            students_query = students_query.filter(models.Student.course.in_(["backend", "python"]))
+        else:
+            students_query = students_query.filter(models.Student.course == course)
     if department_id is not None:
         students_query = students_query.filter(models.Student.department_id == department_id)
 
