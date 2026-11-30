@@ -59,7 +59,8 @@ export default function AddStudentModal({
 
     try {
       setSubmitting(true);
-      const parsedAmount = parseFloat(amount) || 300000;
+      const parsed = parseFloat(amount);
+      const parsedAmount = !isNaN(parsed) && parsed >= 0 ? parsed : 300000;
       await onAddStudent({
         full_name: fullName.trim(),
         phone: phone.trim(),
@@ -155,6 +156,7 @@ export default function AddStudentModal({
             <input
               type="number"
               required
+              min="0"
               step="5000"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}

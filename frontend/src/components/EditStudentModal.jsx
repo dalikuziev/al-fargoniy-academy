@@ -29,7 +29,7 @@ export default function EditStudentModal({
     if (student) {
       setFullName(student.full_name || '');
       setPhone(student.phone || '');
-      setAmount(String(student.latest_payment?.amount || 300000));
+      setAmount(String(student.latest_payment?.amount !== undefined && student.latest_payment?.amount !== null ? student.latest_payment.amount : 300000));
       setDepartmentId(student.department_id || 1);
       setModule(student.module || student.group_time || MODULES[0]);
       setIsActive(student.is_active ?? true);
@@ -69,7 +69,8 @@ export default function EditStudentModal({
 
     try {
       setSubmitting(true);
-      const parsedAmount = parseFloat(amount) || 300000;
+      const parsed = parseFloat(amount);
+      const parsedAmount = !isNaN(parsed) && parsed >= 0 ? parsed : 300000;
       await onUpdateStudent(student.id, {
         full_name: fullName.trim(),
         phone: phone.trim(),
@@ -178,6 +179,7 @@ export default function EditStudentModal({
             <input
               type="number"
               required
+              min="0"
               step="5000"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}

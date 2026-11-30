@@ -3,7 +3,7 @@ import { Users, CheckCircle, AlertTriangle, Banknote } from 'lucide-react';
 
 export default function StatsCards({ summary, loading, isLoggedIn = false }) {
   const formatMoney = (amount) => {
-    return new Intl.NumberFormat('uz-UZ').format(amount || 0) + " so'm";
+    return new Intl.NumberFormat('uz-UZ').format(amount ?? 0) + " so'm";
   };
 
   const total = summary?.total_students || 0;

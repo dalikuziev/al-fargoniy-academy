@@ -13,18 +13,18 @@ export default function EditAmountModal({
 
   useEffect(() => {
     if (payment) {
-      setAmount(String(payment.amount || 300000));
+      setAmount(String(payment.amount !== undefined && payment.amount !== null ? payment.amount : 300000));
     }
   }, [payment]);
 
   if (!isOpen || !student) return null;
 
-  const quickAmounts = [150000, 200000, 250000, 300000, 400000];
+  const quickAmounts = [0, 150000, 200000, 250000, 300000, 400000];
 
   const handleSave = async (e) => {
     e.preventDefault();
     const val = parseFloat(amount);
-    if (!val || val <= 0) return;
+    if (isNaN(val) || val < 0) return;
 
     try {
       setSaving(true);
@@ -76,6 +76,7 @@ export default function EditAmountModal({
             <input
               type="number"
               required
+              min="0"
               step="5000"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -100,7 +101,7 @@ export default function EditAmountModal({
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {q.toLocaleString('uz-UZ')}
+                  {q === 0 ? "0 so'm" : q.toLocaleString('uz-UZ')}
                 </button>
               ))}
             </div>

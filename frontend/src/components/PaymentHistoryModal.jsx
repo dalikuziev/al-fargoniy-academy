@@ -27,7 +27,7 @@ export default function PaymentHistoryModal({ isOpen, onClose, student }) {
   if (!isOpen || !student) return null;
 
   const formatMoney = (amount) => {
-    return new Intl.NumberFormat('uz-UZ').format(amount || 0) + " so'm";
+    return new Intl.NumberFormat('uz-UZ').format(amount ?? 0) + " so'm";
   };
 
   const formatDate = (dateStr) => {

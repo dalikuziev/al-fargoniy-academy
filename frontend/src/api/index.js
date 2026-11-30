@@ -70,9 +70,13 @@ export const api = {
   },
 
   // --- To'lovlar (Payments) ---
-  quickTogglePayment: async (studentId, { month = '2026-11', recipient = 'admin' } = {}) => {
+  quickTogglePayment: async (studentId, { month = '2026-11', recipient = 'admin', amount } = {}) => {
+    const params = { month, recipient };
+    if (amount !== undefined && amount !== null) {
+      params.amount = amount;
+    }
     const res = await apiClient.post(`/payments/quick-toggle/${studentId}`, null, {
-      params: { month, recipient },
+      params,
     });
     return res.data;
   },

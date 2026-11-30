@@ -41,7 +41,7 @@ export default function StudentTable({
   }
 
   const formatMoney = (amount) => {
-    return new Intl.NumberFormat('uz-UZ').format(amount || 0) + " so'm";
+    return new Intl.NumberFormat('uz-UZ').format(amount ?? 0) + " so'm";
   };
 
   const getModuleBadge = (mod) => {
@@ -69,7 +69,7 @@ export default function StudentTable({
           const isTeacher = Boolean(payment?.is_taken_by_teacher);
           const currentRecipient = isTeacher ? 'domla' : 'admin';
           const isToggling = togglingIds.has(student.id);
-          const amount = payment?.amount || 300000;
+          const amount = payment?.amount !== undefined && payment?.amount !== null ? payment.amount : 300000;
 
           return (
             <div
@@ -239,7 +239,7 @@ export default function StudentTable({
               const isTeacher = Boolean(payment?.is_taken_by_teacher);
               const currentRecipient = isTeacher ? 'domla' : 'admin';
               const isToggling = togglingIds.has(student.id);
-              const amount = payment?.amount || 300000;
+              const amount = payment?.amount !== undefined && payment?.amount !== null ? payment.amount : 300000;
 
               return (
                 <tr
