@@ -203,15 +203,15 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // 1. Filiallarni yuklash
+  // 1. Filiallarni yuklash (tanlangan oy kesimida)
   const loadDepartments = useCallback(async () => {
     try {
-      const depts = await api.getDepartments({ course: currentCourse });
+      const depts = await api.getDepartments({ course: currentCourse, month: selectedMonth });
       setDepartments(depts || []);
     } catch (err) {
       console.error("Filiallarni yuklab bo'lmadi:", err);
     }
-  }, [currentCourse]);
+  }, [currentCourse, selectedMonth]);
 
   // 2. O'quvchilar va statistika ma'lumotlarini yuklash
   const loadData = useCallback(async () => {
@@ -483,7 +483,7 @@ export default function App() {
   };
 
   // ========================================================
-  // O'QUVCHINI TAHRIRLASH
+  // O'QUVCHINI TAHRIRLASH (faqat tanlangan oyda)
   // ========================================================
   const handleUpdateStudent = async (studentId, updatedData) => {
     if (!canEdit) {
@@ -491,7 +491,7 @@ export default function App() {
       return;
     }
     try {
-      await api.updateStudent(studentId, updatedData);
+      await api.updateStudent(studentId, updatedData, selectedMonth);
       showToast("O'quvchi ma'lumotlari yangilandi!");
       await loadDepartments();
       await loadData();
@@ -503,7 +503,7 @@ export default function App() {
   };
 
   // ========================================================
-  // O'QUVCHINI O'CHIRISH
+  // O'QUVCHINI O'CHIRISH (faqat tanlangan oydan)
   // ========================================================
   const handleDeleteStudent = async (studentId) => {
     if (!canEdit) {
@@ -511,8 +511,8 @@ export default function App() {
       return;
     }
     try {
-      await api.deleteStudent(studentId);
-      showToast("O'quvchi tizimdan o'chirildi!");
+      await api.deleteStudent(studentId, selectedMonth);
+      showToast("O'quvchi ushbu oydan o'chirildi!");
       await loadDepartments();
       await loadData();
     } catch (err) {

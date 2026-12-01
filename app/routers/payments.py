@@ -20,11 +20,11 @@ def toggle_payment_status(
     existing_pay = crud.get_payment(db, payment_id)
     if not existing_pay:
         raise HTTPException(status_code=404, detail="To'lov yozuvi topilmadi")
-    if existing_pay.student:
+    if existing_pay.student or existing_pay.course:
         check_course_write_access(
             auth_scope,
-            getattr(existing_pay.student, "course", "backend"),
-            existing_pay.student.department_id,
+            existing_pay.course or getattr(existing_pay.student, "course", "backend"),
+            existing_pay.department_id if existing_pay.department_id is not None else existing_pay.student.department_id,
         )
     payment = crud.toggle_payment_status(db, payment_id, toggle_data)
     logger.info(f"AUDIT | To'lov o'zgartirildi: to'lov_id={payment_id}, to'landi={payment.is_paid}, domla={payment.is_taken_by_teacher}, admin={payment.is_taken_by_admin}")
@@ -50,9 +50,10 @@ def quick_toggle_student_payment(
     student = crud.get_student(db, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(auth_scope, getattr(student, "course", "backend"), student.department_id)
-
     payment = crud.get_payment_by_student_and_month(db, student_id, month)
+    target_course = (payment.course if payment and payment.course else None) or getattr(student, "course", "backend")
+    target_dept = (payment.department_id if payment and payment.department_id is not None else None) or student.department_id
+    check_course_write_access(auth_scope, target_course, target_dept)
 
     if not payment:
         payment = crud.create_or_update_payment(
@@ -90,11 +91,11 @@ def update_payment(
     existing_pay = crud.get_payment(db, payment_id)
     if not existing_pay:
         raise HTTPException(status_code=404, detail="To'lov yozuvi topilmadi")
-    if existing_pay.student:
+    if existing_pay.student or existing_pay.course:
         check_course_write_access(
             auth_scope,
-            getattr(existing_pay.student, "course", "backend"),
-            existing_pay.student.department_id,
+            existing_pay.course or getattr(existing_pay.student, "course", "backend"),
+            existing_pay.department_id if existing_pay.department_id is not None else existing_pay.student.department_id,
         )
     payment = crud.update_payment(db, payment_id, payment_in)
     return payment

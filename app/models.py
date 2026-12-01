@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import Column, Integer, String, Boolean, Float, DateTime, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Boolean, Float, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -48,6 +48,19 @@ class Student(Base):
         self.group_time = value
 
 
+class MonthRollover(Base):
+    """Har bir kurs va oy uchun ro'yxat shakllantirilganligini belgilash."""
+    __tablename__ = "month_rollovers"
+    __table_args__ = (
+        UniqueConstraint("course", "month", name="uq_month_rollover_course_month"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    course = Column(String(50), nullable=False, index=True)
+    month = Column(String(20), nullable=False, index=True)
+    created_at = Column(DateTime, default=utc_now)
+
+
 class Payment(Base):
     __tablename__ = "payments"
 
@@ -62,7 +75,16 @@ class Payment(Base):
     paid_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now)
 
+    # Har bir oy uchun alohida o'quvchi ma'lumotlari (oylar bir-biriga ta'sir qilmasligi uchun)
+    full_name = Column(String(150), nullable=True, index=True)
+    phone = Column(String(50), nullable=True)
+    department_id = Column(Integer, ForeignKey("departments.id"), nullable=True, index=True)
+    group_time = Column(String(50), nullable=True, index=True)
+    course = Column(String(50), nullable=True, index=True)
+    is_active = Column(Boolean, default=True)
+
     student = relationship("Student", back_populates="payments")
+    department = relationship("Department")
 
     @property
     def recipient(self) -> Optional[str]:

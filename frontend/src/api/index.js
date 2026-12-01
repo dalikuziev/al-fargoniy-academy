@@ -59,13 +59,17 @@ export const api = {
     return res.data;
   },
 
-  updateStudent: async (studentId, studentData) => {
-    const res = await apiClient.put(`/students/${studentId}`, studentData);
+  updateStudent: async (studentId, studentData, month) => {
+    const res = await apiClient.put(`/students/${studentId}`, studentData, {
+      params: month ? { month } : {},
+    });
     return res.data;
   },
 
-  deleteStudent: async (studentId) => {
-    const res = await apiClient.delete(`/students/${studentId}`);
+  deleteStudent: async (studentId, month) => {
+    const res = await apiClient.delete(`/students/${studentId}`, {
+      params: month ? { month } : {},
+    });
     return res.data;
   },
 

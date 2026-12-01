@@ -1,11 +1,20 @@
+import threading
 from datetime import datetime, timezone, timedelta
-from typing import Optional, List
+from typing import Optional, List, Dict
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import or_, func
 
 from . import models, schemas
 
 UZB_TZ = timezone(timedelta(hours=5))
+_rollover_lock = threading.Lock()
+
+
+def normalize_course(course: Optional[str]) -> str:
+    if not course or course in ("backend", "python"):
+        return "backend"
+    return course
 
 
 def utc_now():
@@ -45,8 +54,113 @@ def get_department_groups(db: Session, department_id: int) -> List[str]:
 
 
 # ==========================================
-# O'QUVCHILAR (STUDENTS)
+# O'QUVCHILAR (STUDENTS) - OYLIK KESIMDA
 # ==========================================
+def _build_student_detail_from_payment(
+    p: models.Payment,
+    dept_map: Dict[int, str],
+) -> schemas.StudentDetailOut:
+    student = p.student
+    full_name = p.full_name or (student.full_name if student else "Noma'lum")
+    phone = p.phone or (student.phone if student else "+998000000000")
+    dept_id = p.department_id if p.department_id is not None else (student.department_id if student else 1)
+    mod = p.group_time or (student.group_time if student else "Dasturlash asoslari") or "Dasturlash asoslari"
+    crs = normalize_course(p.course or (getattr(student, "course", "backend") if student else "backend"))
+    active = p.is_active if p.is_active is not None else (student.is_active if student else True)
+    created_at = (student.created_at if student else None) or p.created_at or utc_now()
+
+    return schemas.StudentDetailOut(
+        id=p.student_id,
+        full_name=full_name,
+        raw_name=None,
+        phone=phone,
+        module=mod,
+        group_time=mod,
+        course=crs,
+        department_id=dept_id,
+        department_name=dept_map.get(dept_id),
+        is_active=active,
+        created_at=created_at,
+        latest_payment=p,
+        payments=[p],
+    )
+
+
+def get_monthly_students(
+    db: Session,
+    month: Optional[str] = None,
+    department_id: Optional[int] = None,
+    module: Optional[str] = None,
+    group_time: Optional[str] = None,
+    search: Optional[str] = None,
+    course: str = "backend",
+    is_active: Optional[bool] = True,
+    skip: int = 0,
+    limit: int = 200,
+) -> List[schemas.StudentDetailOut]:
+    if not month:
+        month = get_current_uzb_month()
+    norm_course = normalize_course(course)
+    ensure_monthly_payments_for_students(db, month, course=norm_course)
+
+    query = db.query(models.Payment).filter(
+        models.Payment.month == month,
+        models.Payment.course == norm_course,
+    )
+
+    if is_active is not None:
+        query = query.filter(models.Payment.is_active == is_active)
+
+    if department_id is not None:
+        query = query.filter(models.Payment.department_id == department_id)
+
+    mod_filter = module or group_time
+    if mod_filter:
+        query = query.filter(models.Payment.group_time == mod_filter)
+
+    if search:
+        search_pattern = f"%{search.strip()}%"
+        query = query.filter(models.Payment.full_name.ilike(search_pattern))
+
+    payments = query.order_by(models.Payment.full_name.asc()).offset(skip).limit(limit).all()
+
+    depts = get_departments(db)
+    dept_map = {d.id: d.name for d in depts}
+
+    # 1 o'quvchiga 1 ta yozuv (deduplicate)
+    seen_students = set()
+    result: List[schemas.StudentDetailOut] = []
+    for p in payments:
+        if p.student_id in seen_students:
+            continue
+        seen_students.add(p.student_id)
+        result.append(_build_student_detail_from_payment(p, dept_map))
+    return result
+
+
+def get_department_student_counts_for_month(
+    db: Session,
+    course: str = "backend",
+    month: Optional[str] = None,
+) -> Dict[int, int]:
+    if not month:
+        month = get_current_uzb_month()
+    norm_course = normalize_course(course)
+    ensure_monthly_payments_for_students(db, month, course=norm_course)
+
+    rows = (
+        db.query(models.Payment.department_id, func.count(func.distinct(models.Payment.student_id)))
+        .filter(
+            models.Payment.month == month,
+            models.Payment.course == norm_course,
+            models.Payment.is_active == True,
+        )
+        .group_by(models.Payment.department_id)
+        .all()
+    )
+    return {dept_id: count for dept_id, count in rows if dept_id is not None}
+
+
 def get_students(
     db: Session,
     department_id: Optional[int] = None,
@@ -87,11 +201,26 @@ def get_student(db: Session, student_id: int) -> Optional[models.Student]:
     return db.query(models.Student).filter(models.Student.id == student_id).first()
 
 
-def create_student(db: Session, student_in: schemas.StudentCreate) -> models.Student:
+def _lock_future_if_editing_past(db: Session, month: str, course: str):
+    """Agar o'tgan oyga (masalan Noyabrga) o'zgartirish kiritilayotgan bo'lsa,
+    joriy oy (masalan Dekabr) hali shakllanmagan bo'lsa ham oldin shakllantirib qo'yamiz,
+    shunda o'tgan oydagi qo'shish/o'chirish/tahrirlash joriy oyga aslo ta'sir qilmaydi."""
+    current_month = get_current_uzb_month()
+    norm_course = normalize_course(course)
+    if month < current_month:
+        ensure_monthly_payments_for_students(db, current_month, course=norm_course)
+
+
+def create_student(db: Session, student_in: schemas.StudentCreate, month: Optional[str] = None) -> models.Student:
+    if not month:
+        month = get_current_uzb_month()
     mod = student_in.module or student_in.group_time or "Dasturlash asoslari"
-    crs = student_in.course or "backend"
-    if crs == "python":
-        crs = "backend"
+    crs = normalize_course(student_in.course)
+
+    # O'tgan oyda qo'shilsa, joriy oyni muzlatib qo'yamiz va shu oyni ham belgilaymiz
+    _lock_future_if_editing_past(db, month, crs)
+    ensure_monthly_payments_for_students(db, month, course=crs)
+
     db_student = models.Student(
         department_id=student_in.department_id,
         full_name=student_in.full_name,
@@ -107,36 +236,118 @@ def create_student(db: Session, student_in: schemas.StudentCreate) -> models.Stu
     return db_student
 
 
-def update_student(db: Session, student_id: int, student_in: schemas.StudentUpdate) -> Optional[models.Student]:
+def update_student(
+    db: Session,
+    student_id: int,
+    student_in: schemas.StudentUpdate,
+    month: Optional[str] = None,
+) -> Optional[schemas.StudentOut]:
+    if not month:
+        month = get_current_uzb_month()
+
     db_student = get_student(db, student_id)
     if not db_student:
         return None
 
-    if student_in.full_name is not None:
-        db_student.full_name = student_in.full_name
-    if student_in.phone is not None:
-        db_student.phone = student_in.phone
-    if student_in.department_id is not None:
-        db_student.department_id = student_in.department_id
-    if student_in.module is not None:
-        db_student.group_time = student_in.module
-    elif student_in.group_time is not None:
-        db_student.group_time = student_in.group_time
-    if student_in.course is not None:
-        db_student.course = student_in.course
-    if student_in.is_active is not None:
-        db_student.is_active = student_in.is_active
+    payment = get_payment_by_student_and_month(db, student_id, month)
+    crs = normalize_course(
+        (payment.course if payment and payment.course else None)
+        or getattr(db_student, "course", "backend")
+    )
+
+    _lock_future_if_editing_past(db, month, crs)
+
+    if payment:
+        if student_in.full_name is not None:
+            payment.full_name = student_in.full_name
+        if student_in.phone is not None:
+            payment.phone = student_in.phone
+        if student_in.department_id is not None:
+            payment.department_id = student_in.department_id
+        if student_in.module is not None:
+            payment.group_time = student_in.module
+        elif student_in.group_time is not None:
+            payment.group_time = student_in.group_time
+        if student_in.course is not None:
+            payment.course = normalize_course(student_in.course)
+        if student_in.is_active is not None:
+            payment.is_active = student_in.is_active
+
+    # Master jadvalni faqat joriy yoki kelgusi oydagi tahrir bo'lsa yangilaymiz
+    if month >= get_current_uzb_month():
+        if student_in.full_name is not None:
+            db_student.full_name = student_in.full_name
+        if student_in.phone is not None:
+            db_student.phone = student_in.phone
+        if student_in.department_id is not None:
+            db_student.department_id = student_in.department_id
+        if student_in.module is not None:
+            db_student.group_time = student_in.module
+        elif student_in.group_time is not None:
+            db_student.group_time = student_in.group_time
+        if student_in.course is not None:
+            db_student.course = normalize_course(student_in.course)
+        if student_in.is_active is not None:
+            db_student.is_active = student_in.is_active
 
     db.commit()
     db.refresh(db_student)
+    if payment:
+        db.refresh(payment)
+        return schemas.StudentOut(
+            id=db_student.id,
+            full_name=payment.full_name or db_student.full_name,
+            phone=payment.phone or db_student.phone,
+            module=payment.group_time or db_student.group_time or "Dasturlash asoslari",
+            group_time=payment.group_time or db_student.group_time or "Dasturlash asoslari",
+            department_id=payment.department_id if payment.department_id is not None else db_student.department_id,
+            course=normalize_course(payment.course or db_student.course),
+            raw_name=None,
+            is_active=payment.is_active if payment.is_active is not None else db_student.is_active,
+            created_at=db_student.created_at,
+        )
     return db_student
 
 
-def delete_student(db: Session, student_id: int) -> bool:
+def delete_student(db: Session, student_id: int, month: Optional[str] = None) -> bool:
+    """
+    O'quvchini faqat ko'rsatilgan oydan o'chirish!
+    Boshqa oylardagi (masalan Noyabrda o'chirilsa Dekabrdagi, yoki Dekabrda o'chirilsa Noyabrdagi)
+    yozuvlar daxlsiz saqlanib qoladi.
+    """
+    if not month:
+        month = get_current_uzb_month()
+
     db_student = get_student(db, student_id)
     if not db_student:
         return False
-    db.delete(db_student)
+
+    payment = get_payment_by_student_and_month(db, student_id, month)
+    crs = normalize_course(
+        (payment.course if payment and payment.course else None)
+        or getattr(db_student, "course", "backend")
+    )
+
+    _lock_future_if_editing_past(db, month, crs)
+    ensure_monthly_payments_for_students(db, month, course=crs)
+
+    payments_in_month = (
+        db.query(models.Payment)
+        .filter(models.Payment.student_id == student_id, models.Payment.month == month)
+        .all()
+    )
+    if not payments_in_month:
+        return False
+
+    for p in payments_in_month:
+        db.delete(p)
+    db.flush()
+
+    # Agar boshqa hech qaysi oyda yozuvi qolmagan bo'lsa, asosiy yozuvni ham tozalaymiz
+    remaining_count = db.query(models.Payment).filter(models.Payment.student_id == student_id).count()
+    if remaining_count == 0:
+        db.delete(db_student)
+
     db.commit()
     return True
 
@@ -189,7 +400,22 @@ def create_or_update_payment(db: Session, payment_in: schemas.PaymentCreate) -> 
         db.refresh(existing)
         return existing
 
+    student = get_student(db, payment_in.student_id)
     new_payment = models.Payment(**payment_in.model_dump())
+    if student:
+        if not new_payment.full_name:
+            new_payment.full_name = student.full_name
+        if not new_payment.phone:
+            new_payment.phone = student.phone
+        if new_payment.department_id is None:
+            new_payment.department_id = student.department_id
+        if not new_payment.group_time:
+            new_payment.group_time = student.group_time or "Dasturlash asoslari"
+        if not new_payment.course:
+            new_payment.course = normalize_course(getattr(student, "course", "backend"))
+        if new_payment.is_active is None:
+            new_payment.is_active = student.is_active
+
     if not new_payment.is_paid:
         new_payment.is_taken_by_teacher = False
         new_payment.is_taken_by_admin = False
@@ -295,57 +521,102 @@ def update_payment(db: Session, payment_id: int, payment_in: schemas.PaymentUpda
 
 def ensure_monthly_payments_for_students(db: Session, month: str, course: Optional[str] = "backend"):
     """
-    Barcha faol o'quvchilarni tanlangan oyga 100% avtomatik o'tkazish.
-    Agar yangi oy (masalan Dekabr) kelsa, barcha o'quvchilar avtomatik o'tadi (is_paid=False),
-    oldingi oy (Noyabr) esa tarixda o'zgarmasdan saqlanib qoladi!
-    Dublikat to'lov yozuvlari bo'lsa, ularni tozalaydi.
+    Tanlangan oy hali shakllanmagan bo'lsa, undan oldingi eng oxirgi oydagi faol
+    o'quvchilarni (to'lov narxi va o'sha oydagi ma'lumotlari bilan) avtomatik ko'chiradi.
+    Oy allaqachon shakllangan bo'lsa (MonthRollover mavjud bo'lsa), o'sha oyda o'chirilgan
+    yoki o'zgartirilgan o'quvchilarni qayta tiklamaydi — har bir oy mustaqil saqlanadi!
     """
-    query = db.query(models.Student).filter(models.Student.is_active == True)
-    if course:
-        if course in ("backend", "python"):
-            query = query.filter(models.Student.course.in_(["backend", "python"]))
-        else:
-            query = query.filter(models.Student.course == course)
-    active_students = query.all()
-    created_or_cleaned = False
-    for s in active_students:
-        existing_payments = (
+    norm_course = normalize_course(course)
+    with _rollover_lock:
+        # 1. Shu oyda bitta o'quvchida dublikat to'lovlar bo'lsa tozalaymiz
+        month_payments = (
             db.query(models.Payment)
-            .filter(models.Payment.student_id == s.id, models.Payment.month == month)
+            .filter(models.Payment.month == month, models.Payment.course == norm_course)
             .order_by(models.Payment.id.desc())
             .all()
         )
-        if len(existing_payments) > 1:
-            # Agar bir nechta bo'lib qolgan bo'lsa, to'langanini (yoki eng oxirgisini) qoldirib qolganini o'chiramiz
-            keep = next((p for p in existing_payments if p.is_paid), existing_payments[0])
-            for p in existing_payments:
-                if p.id != keep.id:
-                    db.delete(p)
-            created_or_cleaned = True
-        elif len(existing_payments) == 0:
-            # Oldingi to'lov summasini olamiz (eng oxirgi oydan)
-            prev_payment = (
-                db.query(models.Payment)
-                .filter(models.Payment.student_id == s.id)
-                .order_by(models.Payment.month.desc(), models.Payment.id.desc())
+        by_student: Dict[int, List[models.Payment]] = {}
+        for p in month_payments:
+            by_student.setdefault(p.student_id, []).append(p)
+
+        cleaned = False
+        for sid, plist in by_student.items():
+            if len(plist) > 1:
+                keep = next((p for p in plist if p.is_paid), plist[0])
+                for p in plist:
+                    if p.id != keep.id:
+                        db.delete(p)
+                cleaned = True
+        if cleaned:
+            db.commit()
+
+        # 2. Ushbu (course, month) allaqachon shakllanganmi?
+        existing_rollover = (
+            db.query(models.MonthRollover)
+            .filter(models.MonthRollover.course == norm_course, models.MonthRollover.month == month)
+            .first()
+        )
+        if existing_rollover:
+            return
+
+        # 3. Oldingi eng oxirgi shakllangan oyni topamiz (faqat month < target_month!)
+        prev_rollover = (
+            db.query(models.MonthRollover)
+            .filter(models.MonthRollover.course == norm_course, models.MonthRollover.month < month)
+            .order_by(models.MonthRollover.month.desc())
+            .first()
+        )
+        if prev_rollover:
+            source_month = prev_rollover.month
+        else:
+            fallback = (
+                db.query(models.Payment.month)
+                .filter(models.Payment.course == norm_course, models.Payment.month < month)
+                .order_by(models.Payment.month.desc())
                 .first()
             )
-            carry_amount = prev_payment.amount if (prev_payment and prev_payment.amount is not None) else 300000.0
-            new_p = models.Payment(
-                student_id=s.id,
-                month=month,
-                amount=carry_amount,
-                is_paid=False,
-                is_taken_by_teacher=False,
-                is_taken_by_admin=False,
-                comment=None,
-                paid_at=None,
-            )
-            db.add(new_p)
-            created_or_cleaned = True
+            source_month = fallback[0] if fallback else None
 
-    if created_or_cleaned:
-        db.commit()
+        existing_sids = set(by_student.keys())
+
+        if source_month:
+            prev_payments = (
+                db.query(models.Payment)
+                .filter(
+                    models.Payment.course == norm_course,
+                    models.Payment.month == source_month,
+                    models.Payment.is_active == True,
+                )
+                .all()
+            )
+            for prev_p in prev_payments:
+                if prev_p.student_id in existing_sids:
+                    continue
+                carry_amount = prev_p.amount if prev_p.amount is not None else 300000.0
+                new_p = models.Payment(
+                    student_id=prev_p.student_id,
+                    month=month,
+                    amount=carry_amount,
+                    is_paid=False,
+                    is_taken_by_teacher=False,
+                    is_taken_by_admin=False,
+                    comment=None,
+                    paid_at=None,
+                    full_name=prev_p.full_name,
+                    phone=prev_p.phone,
+                    department_id=prev_p.department_id,
+                    group_time=prev_p.group_time,
+                    course=norm_course,
+                    is_active=True,
+                )
+                db.add(new_p)
+                existing_sids.add(prev_p.student_id)
+
+        db.add(models.MonthRollover(course=norm_course, month=month))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
 
 
 def get_payment_summary(
@@ -356,24 +627,32 @@ def get_payment_summary(
 ) -> dict:
     if not month:
         month = get_current_uzb_month()
-    ensure_monthly_payments_for_students(db, month, course=course)
+    norm_course = normalize_course(course)
+    ensure_monthly_payments_for_students(db, month, course=norm_course)
 
-    students_query = db.query(models.Student).filter(models.Student.is_active == True)
-    if course:
-        if course in ("backend", "python"):
-            students_query = students_query.filter(models.Student.course.in_(["backend", "python"]))
-        else:
-            students_query = students_query.filter(models.Student.course == course)
+    payments_query = db.query(models.Payment).filter(
+        models.Payment.course == norm_course,
+        models.Payment.month == month,
+        models.Payment.is_active == True,
+    )
     if department_id is not None:
-        students_query = students_query.filter(models.Student.department_id == department_id)
+        payments_query = payments_query.filter(models.Payment.department_id == department_id)
 
-    active_students = students_query.all()
-    total_students = len(active_students)
+    payments = payments_query.all()
+
+    # 1 o'quvchiga 1 ta to'lov (deduplicate)
+    student_payment_map = {}
+    for p in payments:
+        if p.student_id not in student_payment_map or p.is_paid:
+            student_payment_map[p.student_id] = p
+
+    unique_payments = list(student_payment_map.values())
+    total_students = len(unique_payments)
 
     if total_students == 0:
         return {
             "month": month,
-            "course": course,
+            "course": norm_course,
             "department_id": department_id,
             "total_students": 0,
             "paid_count": 0,
@@ -385,20 +664,6 @@ def get_payment_summary(
             "collection_percentage": 0.0,
         }
 
-    student_ids = [s.id for s in active_students]
-    payments = (
-        db.query(models.Payment)
-        .filter(models.Payment.student_id.in_(student_ids), models.Payment.month == month)
-        .all()
-    )
-
-    # 1 o'quvchiga 1 ta to'lov (deduplicate)
-    student_payment_map = {}
-    for p in payments:
-        if p.student_id not in student_payment_map or p.is_paid:
-            student_payment_map[p.student_id] = p
-
-    unique_payments = list(student_payment_map.values())
     paid_count = sum(1 for p in unique_payments if p.is_paid)
     unpaid_count = total_students - paid_count
     taken_by_teacher_count = sum(1 for p in unique_payments if p.is_paid and p.is_taken_by_teacher)
@@ -410,7 +675,7 @@ def get_payment_summary(
 
     return {
         "month": month,
-        "course": course,
+        "course": norm_course,
         "department_id": department_id,
         "total_students": total_students,
         "paid_count": paid_count,
