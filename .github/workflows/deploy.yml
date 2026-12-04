@@ -38,5 +38,23 @@ jobs:
               git diff --stat | tail -20
               exit 1
             fi
-            docker compose up -d --build
-            docker compose ps
+            if command -v docker >/dev/null 2>&1 && [ -f docker-compose.yml ] && docker compose ps -q 2>/dev/null | grep -q .; then
+              docker compose up -d --build
+              docker compose ps
+            else
+              if [ -f requirements.txt ]; then
+                for v in .venv venv env; do
+                  if [ -x "$v/bin/pip" ]; then "$v/bin/pip" install -q -r requirements.txt || true; break; fi
+                done
+              fi
+              SVC=$(grep -lsr "$DIR" /etc/systemd/system/*.service 2>/dev/null | head -1 | xargs -r basename)
+              if [ -n "$SVC" ]; then
+                echo "Servis qayta ishga tushirilmoqda: $SVC"
+                systemctl restart "$SVC"
+                sleep 3
+                systemctl is-active "$SVC"
+              else
+                echo "systemd servis topilmadi. Ishlayotgan jarayonlar:"
+                ps aux | grep -E "uvicorn|gunicorn|run.py|pm2" | grep -v grep || true
+              fi
+            fi
