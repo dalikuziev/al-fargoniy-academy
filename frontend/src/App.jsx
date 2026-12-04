@@ -75,28 +75,17 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Qora / Oq fon rejimi (Dark / Light Mode)
-  const [isDark, setIsDark] = useState(() => {
-    try {
-      const saved = localStorage.getItem('al_farganiy_theme');
-      if (saved) return saved === 'dark';
-      return false;
-    } catch {
-      return false;
-    }
-  });
+  // Faqat qora fon (Dark Mode) — oq fon rejimi olib tashlangan
+  const isDark = true;
 
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('al_farganiy_theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('al_farganiy_theme', 'light');
+    document.documentElement.classList.add('dark');
+    try {
+      localStorage.removeItem('al_farganiy_theme');
+    } catch {
+      /* ignore */
     }
-  }, [isDark]);
-
-  const toggleTheme = () => setIsDark((prev) => !prev);
+  }, []);
 
   // Data State
   const [departments, setDepartments] = useState([]); // Filiallar
@@ -540,7 +529,6 @@ export default function App() {
         <HomePage
           onNavigateCourse={navigateToCourse}
           isDark={isDark}
-          onToggleTheme={toggleTheme}
           onOpenAuthorContact={() => setIsAuthorModalOpen(true)}
           user={user}
           onOpenLogin={() => setIsLoginModalOpen(true)}
@@ -554,7 +542,6 @@ export default function App() {
             selectedMonth={selectedMonth}
             setSelectedMonth={setSelectedMonth}
             isDark={isDark}
-            onToggleTheme={toggleTheme}
             onOpenAuthorContact={() => setIsAuthorModalOpen(true)}
             user={user}
             onOpenLogin={() => setIsLoginModalOpen(true)}

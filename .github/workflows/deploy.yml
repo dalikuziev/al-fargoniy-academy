@@ -1,0 +1,42 @@
+name: Deploy to server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH orqali serverga deploy
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: 22
+          command_timeout: 20m
+          script: |
+            set -e
+            DIR="${{ secrets.SERVER_PATH }}"
+            if [ -z "$DIR" ]; then
+              for f in $(find / -maxdepth 5 -name docker-compose.yml -not -path '/proc/*' 2>/dev/null); do
+                d=$(dirname "$f")
+                if grep -q "al-fargoniy-academy" "$d/.git/config" 2>/dev/null; then DIR="$d"; break; fi
+              done
+            fi
+            if [ -z "$DIR" ]; then echo "Loyiha papkasi topilmadi. SERVER_PATH secret qo'shing."; exit 1; fi
+            echo "Loyiha papkasi: $DIR"
+            cd "$DIR"
+            git fetch origin main
+            if ! git merge --ff-only origin/main; then
+              echo "=== SERVERDAGI LOKAL COMMITLAR (GitHub'da yo'q) ==="
+              git log --oneline --stat origin/main..HEAD | head -80
+              echo "=== COMMIT QILINMAGAN O'ZGARISHLAR ==="
+              git status --short | head -50
+              git diff --stat | tail -20
+              exit 1
+            fi
+            docker compose up -d --build
+            docker compose ps

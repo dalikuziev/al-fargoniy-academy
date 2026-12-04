@@ -1,0 +1,31 @@
+name: Sync server changes to GitHub
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Serverdagi commitlarni olish
+        env:
+          SSHPASS: ${{ secrets.SERVER_PASSWORD }}
+          HOST: ${{ secrets.SERVER_HOST }}
+          USER: ${{ secrets.SERVER_USER }}
+        run: |
+          sudo apt-get install -y sshpass >/dev/null
+          SSH="sshpass -e ssh -o StrictHostKeyChecking=no $USER@$HOST"
+          DIR=/var/www/al-farganiy
+          echo "=== git status (serverda) ==="
+          $SSH "cd $DIR && git status --short | head -100 && git log --oneline -5 && git ls-files | grep -E '\.db' || true"
+          $SSH "cd $DIR && git bundle create /tmp/srv.bundle HEAD --not origin/main >/dev/null 2>&1 && cat /tmp/srv.bundle && rm /tmp/srv.bundle" > srv.bundle
+          ls -la srv.bundle
+          git fetch srv.bundle HEAD:refs/heads/server-main
+          git log --oneline -5 server-main
+          git push origin server-main --force

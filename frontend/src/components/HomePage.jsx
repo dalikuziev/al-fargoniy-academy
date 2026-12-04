@@ -14,8 +14,6 @@ import {
   ArrowRight,
   MapPin,
   PhoneCall,
-  Sun,
-  Moon,
   LogIn,
   LogOut,
   ShieldCheck,
@@ -57,7 +55,6 @@ const BRANCHES = [
 export default function HomePage({
   onNavigateCourse,
   isDark,
-  onToggleTheme,
   onOpenAuthorContact,
   user,
   onOpenLogin,
@@ -128,16 +125,6 @@ export default function HomePage({
             >
               <PhoneCall className="w-3.5 h-3.5" />
               <span>{teacherName}</span>
-            </button>
-
-            {/* Theme toggle */}
-            <button
-              onClick={onToggleTheme}
-              type="button"
-              title={isDark ? "Yorug' (Oq) rejimga o'tish" : "Qorong'i (Qora) rejimga o'tish"}
-              className="p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 transition shadow-xs active:scale-95 cursor-pointer"
-            >
-              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
             </button>
 
             {/* Auth */}
