@@ -29,6 +29,14 @@ jobs:
             if [ -z "$DIR" ]; then echo "Loyiha papkasi topilmadi. SERVER_PATH secret qo'shing."; exit 1; fi
             echo "Loyiha papkasi: $DIR"
             cd "$DIR"
-            git pull origin main
+            git fetch origin main
+            if ! git merge --ff-only origin/main; then
+              echo "=== SERVERDAGI LOKAL COMMITLAR (GitHub'da yo'q) ==="
+              git log --oneline --stat origin/main..HEAD | head -80
+              echo "=== COMMIT QILINMAGAN O'ZGARISHLAR ==="
+              git status --short | head -50
+              git diff --stat | tail -20
+              exit 1
+            fi
             docker compose up -d --build
             docker compose ps
