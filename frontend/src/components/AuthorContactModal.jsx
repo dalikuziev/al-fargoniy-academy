@@ -1,29 +1,19 @@
 import React, { useState } from 'react';
-import { X, PhoneCall, Send, Copy, Check, User } from 'lucide-react';
-
-const COURSE_LABELS = {
-  backend: 'Backend',
-  python: 'Backend',
-  biologiya: 'Biologiya',
-  frontend: 'Frontend',
-  'ingliz-tili': 'Ingliz tili',
-  matematika: 'Matematika',
-  'ona-tili': 'Ona tili',
-  'rus-tili': 'Rus tili',
-  savodxonlik: 'Savodxonlik',
-};
+import { X, PhoneCall, Send, Copy, Check, User, Bot } from 'lucide-react';
+import { COURSE_LABELS } from '../constants/courses';
 
 export default function AuthorContactModal({
   isOpen,
   onClose,
   teacherName = "Diyorbek Aliqo'ziyev",
-  course = "backend",
+  course = null,
 }) {
   const [copied, setCopied] = useState(false);
   const phoneNumber = '+998992166020';
   const displayPhone = '+998 99 216 60 20';
   const telegramUrl = 'https://t.me/dalikuziev';
-  const courseLabel = COURSE_LABELS[course] || 'Backend';
+  const botUrl = 'https://t.me/al_farganiy_bot';
+  const courseLabel = course ? (COURSE_LABELS[course] || 'Academy') : 'Academy';
 
   if (!isOpen) return null;
 
@@ -114,6 +104,16 @@ export default function AuthorContactModal({
             >
               <Send className="w-4 h-4" />
               <span>Telegram orqali yozish</span>
+            </a>
+
+            <a
+              href={botUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold text-sm shadow-sm shadow-indigo-500/20 transition cursor-pointer"
+            >
+              <Bot className="w-4 h-4" />
+              <span>Rasmiy bot: @al_farganiy_bot</span>
             </a>
           </div>
         </div>

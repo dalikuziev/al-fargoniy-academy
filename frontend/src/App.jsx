@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Send } from 'lucide-react';
 import Navbar, { getCurrentMonth } from './components/Navbar';
+import HomePage from './components/HomePage';
 import StatsCards from './components/StatsCards';
 import DepartmentTabs from './components/DepartmentTabs';
 import StudentTable from './components/StudentTable';
@@ -12,48 +14,56 @@ import AuthorContactModal from './components/AuthorContactModal';
 import LoginModal from './components/LoginModal';
 import Toast from './components/Toast';
 import { api } from './api';
-
-const COURSE_ROUTES = {
-  '/backend': 'backend',
-  '/python': 'backend',
-  '/biologiya': 'biologiya',
-  '/frontend': 'frontend',
-  '/ingliz-tili': 'ingliz-tili',
-  '/matematika': 'matematika',
-  '/ona-tili': 'ona-tili',
-  '/rus-tili': 'rus-tili',
-  '/savodxonlik': 'savodxonlik',
-};
-
-const getCourseFromUrl = () => {
-  if (typeof window === 'undefined') return 'backend';
-  const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-  return COURSE_ROUTES[cleanPath] || 'backend';
-};
+import { COURSE_LABELS, getCourseFromUrl } from './constants/courses';
 
 export default function App() {
-  // Course State: 'backend' (default) yoki 'biologiya', 'frontend', 'ingliz-tili', 'matematika', 'ona-tili', 'rus-tili', 'savodxonlik'
-  const [currentCourse, setCurrentCourse] = useState(getCourseFromUrl);
+  // Course State: null (Home page '/') yoki 'backend', 'biologiya', 'frontend', 'ingliz-tili', 'matematika', 'ona-tili', 'rus-tili', 'savodxonlik'
+  const [currentCourse, setCurrentCourse] = useState(() => getCourseFromUrl());
+
+  useEffect(() => {
+    const label = currentCourse ? COURSE_LABELS[currentCourse] : null;
+    document.title = label
+      ? `${label} | Al-Farg'oniy Academy`
+      : "Al-Farg'oniy Academy | Zamonaviy O'quv Markazi";
+  }, [currentCourse]);
 
   useEffect(() => {
     const handlePopState = () => {
       const nextCourse = getCourseFromUrl();
       setCurrentCourse(nextCourse);
       setSelectedBranchId(1);
+      setSelectedModule(null);
+      setSearchQuery('');
+      setStatusFilter('all');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const navigateToHome = () => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/');
+    }
+    setCurrentCourse(null);
+    setSelectedModule(null);
+    setSearchQuery('');
+    setStatusFilter('all');
+  };
+
   const navigateToCourse = (course) => {
-    const targetUrl = course === 'backend' ? '/' : `/${course}`;
+    if (!course) {
+      navigateToHome();
+      return;
+    }
+    const targetUrl = `/${course}`;
     if (window.location.pathname !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
-      setCurrentCourse(course);
-      setSelectedBranchId(departments[0]?.id || 1);
-      setSelectedModule(null);
-      setSearchQuery('');
     }
+    setCurrentCourse(course);
+    setSelectedBranchId(departments[0]?.id || 1);
+    setSelectedModule(null);
+    setSearchQuery('');
+    setStatusFilter('all');
   };
 
   const teacherName = "Diyorbek Aliqo'ziyev";
@@ -205,6 +215,7 @@ export default function App() {
 
   // 1. Filiallarni yuklash (tanlangan oy kesimida)
   const loadDepartments = useCallback(async () => {
+    if (!currentCourse) return;
     try {
       const depts = await api.getDepartments({ course: currentCourse, month: selectedMonth });
       setDepartments(depts || []);
@@ -215,6 +226,7 @@ export default function App() {
 
   // 2. O'quvchilar va statistika ma'lumotlarini yuklash
   const loadData = useCallback(async () => {
+    if (!currentCourse) return;
     try {
       setLoading(true);
 
@@ -524,121 +536,146 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex flex-col w-full max-w-full overflow-x-hidden ${isDark ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} transition-colors duration-200`}>
-      {/* 1. Header / Navbar */}
-      <Navbar
-        selectedMonth={selectedMonth}
-        setSelectedMonth={setSelectedMonth}
-        isDark={isDark}
-        onToggleTheme={toggleTheme}
-        onOpenAuthorContact={() => setIsAuthorModalOpen(true)}
-        user={user}
-        onOpenLogin={() => setIsLoginModalOpen(true)}
-        onLogout={handleLogout}
-        teacherName={teacherName}
-        currentCourse={currentCourse}
-        onNavigateCourse={navigateToCourse}
-      />
-
-      {/* 2. Asosiy mazmun */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {/* Statistika kartalari - domla oldi, admin oldi, yig'ilgan tushim faqat login qilinganda ko'rinadi */}
-        <StatsCards
-          summary={summary}
-          loading={loading}
-          isLoggedIn={Boolean(user)}
-          currentCourse={currentCourse}
+      {!currentCourse ? (
+        <HomePage
+          onNavigateCourse={navigateToCourse}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onOpenAuthorContact={() => setIsAuthorModalOpen(true)}
+          user={user}
+          onOpenLogin={() => setIsLoginModalOpen(true)}
+          onLogout={handleLogout}
+          teacherName={teacherName}
         />
+      ) : (
+        <>
+          {/* 1. Header / Navbar */}
+          <Navbar
+            selectedMonth={selectedMonth}
+            setSelectedMonth={setSelectedMonth}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onOpenAuthorContact={() => setIsAuthorModalOpen(true)}
+            user={user}
+            onOpenLogin={() => setIsLoginModalOpen(true)}
+            onLogout={handleLogout}
+            teacherName={teacherName}
+            currentCourse={currentCourse}
+            onNavigateHome={navigateToHome}
+          />
 
-        {/* Filial va Modul filtrlari */}
-        <DepartmentTabs
-          departments={departments}
-          selectedBranchId={selectedBranchId}
-          setSelectedBranchId={setSelectedBranchId}
-          selectedModule={selectedModule}
-          setSelectedModule={setSelectedModule}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          onOpenAddModal={() => setIsAddModalOpen(true)}
-          totalStudentsCount={totalStudentsCount}
-          isLoggedIn={Boolean(user)}
-          canEdit={canEdit}
-          onPromptLogin={handlePromptLogin}
-          onPromptReadOnly={handlePromptReadOnly}
-          currentCourse={currentCourse}
-        />
+          {/* 2. Asosiy mazmun */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+            {/* Statistika kartalari - domla oldi, admin oldi, yig'ilgan tushim faqat login qilinganda ko'rinadi */}
+            <StatsCards
+              summary={summary}
+              loading={loading}
+              isLoggedIn={Boolean(user)}
+              currentCourse={currentCourse}
+            />
 
-        {/* O'quvchilar jadvali va mobil kartalari */}
-        <StudentTable
-          students={filteredStudents}
-          loading={loading}
-          selectedMonth={selectedMonth}
-          isLoggedIn={Boolean(user)}
-          canEdit={canEdit}
-          onPromptLogin={handlePromptLogin}
-          onPromptReadOnly={handlePromptReadOnly}
-          onQuickTogglePayment={handleQuickTogglePayment}
-          onSwitchRecipient={handleSwitchRecipient}
-          onOpenEditStudent={(student) => setEditingStudent(student)}
-          onOpenHistory={(student) => setHistoryStudent(student)}
-          onOpenPhoneAction={(student) => setPhoneActionStudent(student)}
-          onOpenEditAmount={(student, payment) => setEditAmountData({ student, payment })}
-          togglingIds={togglingIds}
-          currentCourse={currentCourse}
-          allowedDepartmentId={user?.allowed_department_id || null}
-        />
-      </main>
+            {/* Filial va Modul filtrlari */}
+            <DepartmentTabs
+              departments={departments}
+              selectedBranchId={selectedBranchId}
+              setSelectedBranchId={setSelectedBranchId}
+              selectedModule={selectedModule}
+              setSelectedModule={setSelectedModule}
+              statusFilter={statusFilter}
+              setStatusFilter={setStatusFilter}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              onOpenAddModal={() => setIsAddModalOpen(true)}
+              totalStudentsCount={totalStudentsCount}
+              isLoggedIn={Boolean(user)}
+              canEdit={canEdit}
+              onPromptLogin={handlePromptLogin}
+              onPromptReadOnly={handlePromptReadOnly}
+              currentCourse={currentCourse}
+            />
 
-      {/* 3. Footer */}
-      <footer className="bg-white dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800 py-4 mt-auto transition-colors">
-        <div className="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-          © {new Date().getFullYear()} Al-Farg'oniy Academy. Barcha huquqlar himoyalangan.
-        </div>
-      </footer>
+            {/* O'quvchilar jadvali va mobil kartalari */}
+            <StudentTable
+              students={filteredStudents}
+              loading={loading}
+              selectedMonth={selectedMonth}
+              isLoggedIn={Boolean(user)}
+              canEdit={canEdit}
+              onPromptLogin={handlePromptLogin}
+              onPromptReadOnly={handlePromptReadOnly}
+              onQuickTogglePayment={handleQuickTogglePayment}
+              onSwitchRecipient={handleSwitchRecipient}
+              onOpenEditStudent={(student) => setEditingStudent(student)}
+              onOpenHistory={(student) => setHistoryStudent(student)}
+              onOpenPhoneAction={(student) => setPhoneActionStudent(student)}
+              onOpenEditAmount={(student, payment) => setEditAmountData({ student, payment })}
+              togglingIds={togglingIds}
+              currentCourse={currentCourse}
+              allowedDepartmentId={user?.allowed_department_id || null}
+            />
+          </main>
 
-      {/* 4. Modals */}
-      <AddStudentModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        departments={departments}
-        onAddStudent={handleAddStudent}
-        currentCourse={currentCourse}
-        allowedDepartmentId={user?.allowed_department_id || null}
-      />
+          {/* 3. Footer */}
+          <footer className="bg-white dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800 py-4 mt-auto transition-colors">
+            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500 dark:text-slate-400">
+              <span>© {new Date().getFullYear()} Al-Farg'oniy Academy. Barcha huquqlar himoyalangan.</span>
+              <a
+                href="https://t.me/al_farganiy_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800/60 text-sky-700 dark:text-sky-300 font-bold hover:bg-sky-100 dark:hover:bg-sky-900/60 transition"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Rasmiy Bot: @al_farganiy_bot</span>
+              </a>
+            </div>
+          </footer>
 
-      <EditStudentModal
-        isOpen={Boolean(editingStudent)}
-        onClose={() => setEditingStudent(null)}
-        student={editingStudent}
-        departments={departments}
-        onUpdateStudent={handleUpdateStudent}
-        onDeleteStudent={handleDeleteStudent}
-        onUpdatePaymentAmount={(payId, newAmt) => handleSaveAmount(editingStudent?.id, payId, newAmt)}
-        currentCourse={currentCourse}
-        allowedDepartmentId={user?.allowed_department_id || null}
-      />
+          {/* 4. CRM Modals */}
+          <AddStudentModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
+            departments={departments}
+            onAddStudent={handleAddStudent}
+            currentCourse={currentCourse}
+            allowedDepartmentId={user?.allowed_department_id || null}
+          />
 
-      <PaymentHistoryModal
-        isOpen={Boolean(historyStudent)}
-        onClose={() => setHistoryStudent(null)}
-        student={historyStudent}
-      />
+          <EditStudentModal
+            isOpen={Boolean(editingStudent)}
+            onClose={() => setEditingStudent(null)}
+            student={editingStudent}
+            departments={departments}
+            onUpdateStudent={handleUpdateStudent}
+            onDeleteStudent={handleDeleteStudent}
+            onUpdatePaymentAmount={(payId, newAmt) => handleSaveAmount(editingStudent?.id, payId, newAmt)}
+            currentCourse={currentCourse}
+            allowedDepartmentId={user?.allowed_department_id || null}
+          />
 
-      <PhoneActionModal
-        isOpen={Boolean(phoneActionStudent)}
-        onClose={() => setPhoneActionStudent(null)}
-        student={phoneActionStudent}
-      />
+          <PaymentHistoryModal
+            isOpen={Boolean(historyStudent)}
+            onClose={() => setHistoryStudent(null)}
+            student={historyStudent}
+          />
 
-      <EditAmountModal
-        isOpen={Boolean(editAmountData)}
-        onClose={() => setEditAmountData(null)}
-        student={editAmountData?.student}
-        payment={editAmountData?.payment}
-        onSaveAmount={handleSaveAmount}
-      />
+          <PhoneActionModal
+            isOpen={Boolean(phoneActionStudent)}
+            onClose={() => setPhoneActionStudent(null)}
+            student={phoneActionStudent}
+          />
 
+          <EditAmountModal
+            isOpen={Boolean(editAmountData)}
+            onClose={() => setEditAmountData(null)}
+            student={editAmountData?.student}
+            payment={editAmountData?.payment}
+            onSaveAmount={handleSaveAmount}
+          />
+        </>
+      )}
+
+      {/* Umumiy Modals (Home Page va Fan sahifalarida) */}
       <AuthorContactModal
         isOpen={isAuthorModalOpen}
         onClose={() => setIsAuthorModalOpen(false)}
