@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Calendar, PhoneCall, Send, LogIn, LogOut, ShieldCheck, Sun, Moon, BookOpen } from 'lucide-react';
+import { Calendar, PhoneCall, Send, LogIn, LogOut, ShieldCheck, BookOpen } from 'lucide-react';
 
 export const UZ_MONTH_NAMES = [
   'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
@@ -80,7 +80,6 @@ export default function Navbar({
   selectedMonth,
   setSelectedMonth,
   isDark,
-  onToggleTheme,
   onOpenAuthorContact,
   user,
   onOpenLogin,
@@ -197,20 +196,6 @@ export default function Navbar({
                 ))}
               </select>
             </div>
-
-            {/* Qora va Oq Fon tugmasi (Dark / Light Mode Toggle) */}
-            <button
-              onClick={onToggleTheme}
-              type="button"
-              title={isDark ? "Yorug' (Oq) rejimga o'tish" : "Qorong'i (Qora) rejimga o'tish"}
-              className="p-1.5 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 transition shadow-sm active:scale-95 flex items-center justify-center cursor-pointer"
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-slate-700" />
-              )}
-            </button>
 
             {/* Login / Logout Tugmalari */}
             {user ? (
