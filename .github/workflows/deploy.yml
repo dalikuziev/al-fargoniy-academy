@@ -19,7 +19,16 @@ jobs:
           command_timeout: 20m
           script: |
             set -e
-            cd "${{ secrets.SERVER_PATH }}"
+            DIR="${{ secrets.SERVER_PATH }}"
+            if [ -z "$DIR" ]; then
+              for f in $(find / -maxdepth 5 -name docker-compose.yml -not -path '/proc/*' 2>/dev/null); do
+                d=$(dirname "$f")
+                if grep -q "al-fargoniy-academy" "$d/.git/config" 2>/dev/null; then DIR="$d"; break; fi
+              done
+            fi
+            if [ -z "$DIR" ]; then echo "Loyiha papkasi topilmadi. SERVER_PATH secret qo'shing."; exit 1; fi
+            echo "Loyiha papkasi: $DIR"
+            cd "$DIR"
             git pull origin main
             docker compose up -d --build
             docker compose ps
