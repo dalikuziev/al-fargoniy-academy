@@ -17,6 +17,7 @@ export default function StudentTable({
   togglingIds = new Set(),
   currentCourse = 'backend',
   allowedDepartmentId = null,
+  statusFilter = 'all',
 }) {
   const isBackend = currentCourse === 'backend' || currentCourse === 'python';
   const rowCanEdit = (st) =>
@@ -43,6 +44,19 @@ export default function StudentTable({
   const formatMoney = (amount) => {
     return new Intl.NumberFormat('uz-UZ').format(amount ?? 0) + " so'm";
   };
+
+  // Ro'yxatdagi (filtrlangan) o'quvchilarning to'lov summalari yig'indisi
+  const totalSum = students.reduce((acc, st) => {
+    const a = st.latest_payment?.amount;
+    return acc + (a !== undefined && a !== null ? Number(a) : 300000);
+  }, 0);
+  const totalLabel =
+    {
+      paid: "To'langan jami summa",
+      unpaid: "To'lanmagan jami summa",
+      admin: 'Admin olgan jami summa',
+      teacher: 'Domla olgan jami summa',
+    }[statusFilter] || 'Jami summa';
 
   const getModuleBadge = (mod) => {
     switch (mod) {
@@ -409,6 +423,23 @@ export default function StudentTable({
       <div className="px-4 py-3 text-center text-xs text-slate-400 dark:text-slate-500 font-medium">
         Jami {students.length} nafar o'quvchi
       </div>
+
+      {/* Jami summa: ro'yxatdagi aynan shu o'quvchilar to'lovlari yig'indisi (faqat login qilinganda) */}
+      {isLoggedIn && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-3 shadow-sm">
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 truncate">
+              {totalLabel}
+            </div>
+            <div className="text-[11px] text-emerald-700/70 dark:text-emerald-400/70">
+              {students.length} nafar o'quvchi
+            </div>
+          </div>
+          <div className="text-base sm:text-xl font-black text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+            {formatMoney(totalSum)}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

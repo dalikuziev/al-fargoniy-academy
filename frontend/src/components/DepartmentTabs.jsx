@@ -92,9 +92,9 @@ export default function DepartmentTabs({
           <div className="hidden lg:block" />
         )}
 
-        {/* O'ng tomon: Status Filter (faqat Backend) va Qidiruv */}
+        {/* O'ng tomon: Status Filter (hamma fanlarda, login qilinganda) va Qidiruv */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          {isBackend && isLoggedIn && (
+          {isLoggedIn && (
             <div className="relative">
               <select
                 value={statusFilter}

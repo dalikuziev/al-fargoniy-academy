@@ -599,6 +599,7 @@ export default function App() {
               togglingIds={togglingIds}
               currentCourse={currentCourse}
               allowedDepartmentId={user?.allowed_department_id || null}
+              statusFilter={statusFilter}
             />
           </main>
 
