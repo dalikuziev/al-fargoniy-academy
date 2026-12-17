@@ -8,6 +8,10 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  React.useEffect(() => {
+    if (!isOpen) setPassword('');
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
@@ -22,13 +26,12 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
       setError('');
       const data = await api.login(username.trim(), password);
       onLoginSuccess(data);
-      onClose();
     } catch (err) {
-      console.error('Kirish xatoligi:', err);
       setError(
         err.response?.data?.detail || "Login yoki parol noto'g'ri!"
       );
     } finally {
+      setPassword('');
       setLoading(false);
     }
   };
@@ -52,7 +55,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
             </div>
             <div>
               <h3 className="font-bold text-slate-900 dark:text-white text-sm">Tizimga Kirish</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Administrator paneli</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Academy CRM</p>
             </div>
           </div>
           <button

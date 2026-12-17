@@ -1,148 +1,69 @@
-from typing import Optional
-from fastapi import APIRouter, HTTPException, Request, status
-from pydantic import BaseModel
-from ..logger import logger
+import secrets
+import time
+from threading import Lock
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, SecretStr
+
+from ..accounts import ACCOUNTS, verify_password
+from ..database import get_db
 
 router = APIRouter(prefix="/auth", tags=["Autentifikatsiya"])
+bearer = HTTPBearer(auto_error=False)
+SESSION_TTL = 8 * 60 * 60
+_sessions = {}
+_lock = Lock()
 
 
 class LoginRequest(BaseModel):
     username: str
-    password: str
+    password: SecretStr
 
 
-class LoginResponse(BaseModel):
-    token: str
-    username: str
-    role: str
-    name: str
-    can_edit: bool = True
-    allowed_course: Optional[str] = None
-    forbidden_course: Optional[str] = None
-    allowed_department_id: Optional[int] = None
+def profile(username: str):
+    name, role = ACCOUNTS[username]
+    return dict(username=username, name=name, role=role, can_edit=role == "admin")
 
 
-def verify_write_permission(request: Request) -> Optional[dict]:
-    """
-    O'quvchi qo'shish, tahrirlash, o'chirish va to'lovni o'zgartirish huquqini tekshirish.
-    - viewer: 403 Forbidden
-    - uchkoprik: {'forbidden_course': 'python', 'allowed_department_id': 2, 'dept_name': "Uchko'prik"}
-    - yangiqorgon: {'forbidden_course': 'python', 'allowed_department_id': 1, 'dept_name': "Yangiqo'rg'on"}
-    - dalikuziev: None (cheklovsiz)
-    """
-    auth_header = request.headers.get("authorization", "")
-    if "token_admin_viewer_session" in auth_header:
-        logger.warning(f"AUDIT | Ruxsatsiz o'zgartirish urinishi (Read-Only foydalanuvchi) | IP={request.client.host if request.client else 'unknown'}")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Siz faqat ko'rish rejimidasiz. Ma'lumotlarni o'zgartirish huquqi yo'q!",
-        )
-    if "token_uchkoprik_session" in auth_header:
-        return {"forbidden_course": "backend", "allowed_department_id": 2, "dept_name": "Uchko'prik"}
-    if "token_yangiqorgon_session" in auth_header:
-        return {"forbidden_course": "backend", "allowed_department_id": 1, "dept_name": "Yangiqo'rg'on"}
-    if "token_bogdod_session" in auth_header:
-        return {"forbidden_course": "backend", "allowed_department_id": 3, "dept_name": "Bog'dod"}
-    return None
+@router.post("/login")
+def login(creds: LoginRequest):
+    username = creds.username.strip().lower()
+    if not verify_password(username, creds.password.get_secret_value()):
+        raise HTTPException(401, "Login yoki parol noto'g'ri!")
+    token = secrets.token_urlsafe(32)
+    now = time.monotonic()
+    with _lock:
+        for key, (_, expiry) in list(_sessions.items()):
+            if expiry <= now:
+                del _sessions[key]
+        _sessions[token] = (username, now + SESSION_TTL)
+    return dict(token=token, **profile(username))
 
 
-def check_course_write_access(
-    auth_scope: Optional[dict],
-    target_course: Optional[str],
-    target_department_id: Optional[int] = None,
-):
-    """Foydalanuvchining tanlangan kurs va filialda o'zgartirish kiritish huquqini tekshirish."""
-    if not auth_scope:
-        return
-    course_val = target_course or "backend"
-    if course_val == "python":
-        course_val = "backend"
-    forbidden_course = auth_scope.get("forbidden_course")
-    allowed_course = auth_scope.get("allowed_course")
-    allowed_dept_id = auth_scope.get("allowed_department_id")
-    dept_name = auth_scope.get("dept_name", "o'z filialingiz")
-
-    if forbidden_course and (course_val == forbidden_course or (forbidden_course == "backend" and course_val in ("backend", "python"))):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Siz {forbidden_course.capitalize()} bo'limida faqat ko'rish rejimidasiz. O'zgartirish huquqi yo'q!",
-        )
-    if allowed_course and course_val != allowed_course:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Siz faqat {allowed_course.capitalize()} bo'limida o'zgartirish kirita olasiz!",
-        )
-    if allowed_dept_id is not None and target_department_id is not None and int(target_department_id) != int(allowed_dept_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Siz faqat {dept_name} filiali o'quvchilarini qo'shishingiz va o'zgartirishingiz mumkin!",
-        )
+def current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
+    token = credentials.credentials if credentials else ""
+    with _lock:
+        username, expiry = _sessions.get(token, (None, 0))
+        if username not in ACCOUNTS or expiry <= time.monotonic():
+            _sessions.pop(token, None)
+            raise HTTPException(401, "Tizimga qayta kiring.")
+    return profile(username)
 
 
-@router.post("/login", response_model=LoginResponse)
-def login(creds: LoginRequest, request: Request):
-    username = creds.username.strip()
-    password = creds.password
-    client_ip = request.client.host if request.client else "unknown"
+@router.get("/me")
+def me(user=Depends(current_user)):
+    return user
 
-    # 1. Bosh Administrator (To'liq huquqli boshqaruvchi): dalikuziev / Dyrbk41Aiuie)
-    if username.lower() == "dalikuziev" and password == "Dyrbk41Aiuie)":
-        logger.info(f"AUDIT | Bosh Administrator tizimga kirdi | user='{username}' | IP={client_ip}")
-        return {
-            "token": "token_dalikuziev_secure_session",
-            "username": "dalikuziev",
-            "role": "admin",
-            "can_edit": True,
-            "allowed_course": None,
-            "forbidden_course": None,
-            "allowed_department_id": None,
-            "name": "Diyorbek Aliqo'ziyev",
-        }
 
-    # 2. Uchko'prik filiali admini (Backenddan tashqari hamma fanda faqat Uchko'prik filialiga ruxsat): uchkoprik / uch909090
-    if username.lower() == "uchkoprik" and password == "uch909090":
-        logger.info(f"AUDIT | Uchko'prik filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
-        return {
-            "token": "token_uchkoprik_session",
-            "username": "uchkoprik",
-            "role": "editor",
-            "can_edit": True,
-            "allowed_course": None,
-            "forbidden_course": "backend",
-            "allowed_department_id": 2,
-            "name": "Uchko'prik",
-        }
+@router.post("/logout", status_code=204)
+def logout(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
+    if credentials:
+        with _lock:
+            _sessions.pop(credentials.credentials, None)
 
-    # 3. Yangiqo'rg'on filiali admini (Backenddan tashqari hamma fanda faqat Yangiqo'rg'on filialiga ruxsat): yangiqorgon / yan909090
-    if username.lower() == "yangiqorgon" and password == "yan909090":
-        logger.info(f"AUDIT | Yangiqo'rg'on filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
-        return {
-            "token": "token_yangiqorgon_session",
-            "username": "yangiqorgon",
-            "role": "editor",
-            "can_edit": True,
-            "allowed_course": None,
-            "forbidden_course": "backend",
-            "allowed_department_id": 1,
-            "name": "Yangiqo'rg'on",
-        }
 
-    # 4. Bog'dod filiali admini (Backenddan tashqari hamma fanda faqat Bog'dod filialiga ruxsat): bogdod / bog909090
-    if username.lower() == "bogdod" and password == "bog909090":
-        logger.info(f"AUDIT | Bog'dod filiali admini tizimga kirdi | user='{username}' | IP={client_ip}")
-        return {
-            "token": "token_bogdod_session",
-            "username": "bogdod",
-            "role": "editor",
-            "can_edit": True,
-            "allowed_course": None,
-            "forbidden_course": "backend",
-            "allowed_department_id": 3,
-            "name": "Bog'dod",
-        }
-
-    logger.warning(f"AUDIT | Muvaffaqiyatsiz kirish urinishi | user='{username}' | IP={client_ip}")
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Login yoki parol noto'g'ri!",
-    )
+def authorize_crm(request: Request, user=Depends(current_user), db=Depends(get_db)):
+    db.info["can_edit"] = user["can_edit"]
+    if not user["can_edit"] and request.method not in {"GET", "HEAD"}:
+        raise HTTPException(403, "Faqat ko'rish uchun ruxsat berilgan.")

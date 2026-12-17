@@ -1,5 +1,25 @@
 # Al-Farg'oniy Academy — Server va Domenga O'rnatish Qo'llanmasi (Production Deployment)
 
+## CRM loginlarini sozlash
+
+Birinchi ishga tushirishdan oldin loyiha papkasida server terminalidan
+`python3 app/accounts.py` (Windows uchun `python app/accounts.py`) buyrug'ini bajaring.
+Har bir login uchun avval ishlatilmagan, alohida parol kiriting. Eski parollar Git
+tarixida qolgan. Parollarni chatga, buyruq argumentlariga yoki Git'ga yozmang.
+
+- `dalikuziev` o'quvchilar va to'lovlarni boshqaradi.
+- `uchkoprik` va `yangiqorgon` faqat ko'radi. Yangi oy ma'lumotlari administrator
+  shu oyni birinchi marta ochganda shakllanadi.
+
+Skript uchala parolning xeshlarini `.crm-passwords` fayliga yozadi. Uni Git'ga
+qo'shmang. Docker Compose bu faylni faqat o'qish uchun ulaydi. Fayl bo'lmasa
+Docker ishga tushmaydi, bevosita ishga tushirilgan API loginni rad etadi.
+Parollarni almashtirish uchun skriptni qayta bajaring va API jarayonini qayta
+ishga tushiring (Docker uchun `docker compose up -d --force-recreate api`).
+Bitta API jarayonidan foydalaning. Sessiyalar xotirada saqlanadi, 8 soatdan
+keyin yoki API qayta ishga tushganda tugaydi. Saytni HTTPS orqali ishlating.
+
+
 Ushbu qo'llanma orqali loyihani haqiqiy serverga (VPS/VDS) o'rnatish, domen ulash, **PostgreSQL 16** ma'lumotlar bazasi va bepul **SSL (HTTPS)** sertifikatini yoqishni bosqichma-bosqich amalga oshirasiz.
 
 ---

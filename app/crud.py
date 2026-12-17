@@ -527,6 +527,9 @@ def ensure_monthly_payments_for_students(db: Session, month: str, course: Option
     yoki o'zgartirilgan o'quvchilarni qayta tiklamaydi — har bir oy mustaqil saqlanadi!
     """
     norm_course = normalize_course(course)
+    # Reading a month must never create or delete payment records for viewers.
+    if not db.info.get("can_edit", False):
+        return
     with _rollover_lock:
         # 1. Shu oyda bitta o'quvchida dublikat to'lovlar bo'lsa tozalaymiz
         month_payments = (

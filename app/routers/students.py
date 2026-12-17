@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import crud, schemas
 from ..logger import logger
-from .auth import verify_write_permission, check_course_write_access
 
 router = APIRouter(prefix="/students", tags=["O'quvchilar (Students)"])
 
@@ -96,13 +95,11 @@ def create_student(
     month: Optional[str] = Query(None, description="To'lov oyi"),
     course: Optional[schemas.Course] = Query(None, description="Backend"),
     db: Session = Depends(get_db),
-    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     if not month:
         month = crud.get_current_uzb_month()
     if course and not student_in.course:
         student_in.course = course
-    check_course_write_access(auth_scope, student_in.course, student_in.department_id)
     dept = crud.get_department(db, student_in.department_id)
     if not dept:
         raise HTTPException(status_code=400, detail="Bunday filial mavjud emas")
@@ -147,7 +144,6 @@ def update_student(
     student_in: schemas.StudentUpdate,
     month: Optional[str] = Query(None, description="Qaysi oydagi ma'lumotni tahrirlash"),
     db: Session = Depends(get_db),
-    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     if not month:
         month = crud.get_current_uzb_month()
@@ -155,13 +151,6 @@ def update_student(
     if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
 
-    month_payment = crud.get_payment_by_student_and_month(db, student_id, month)
-    target_course = (month_payment.course if month_payment and month_payment.course else None) or getattr(existing, "course", "backend")
-    target_dept_id = (month_payment.department_id if month_payment and month_payment.department_id is not None else None) or existing.department_id
-
-    check_course_write_access(auth_scope, target_course, target_dept_id)
-    if student_in.department_id is not None:
-        check_course_write_access(auth_scope, target_course, student_in.department_id)
     student = crud.update_student(db, student_id, student_in, month=month)
     logger.info(f"AUDIT | O'quvchi tahrirlandi: id={student_id}, oy='{month}', ism='{student.full_name}'")
     return student
@@ -172,7 +161,6 @@ def delete_student(
     student_id: int,
     month: Optional[str] = Query(None, description="O'quvchini qaysi oydan o'chirish"),
     db: Session = Depends(get_db),
-    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     if not month:
         month = crud.get_current_uzb_month()
@@ -180,11 +168,6 @@ def delete_student(
     if not existing:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
 
-    month_payment = crud.get_payment_by_student_and_month(db, student_id, month)
-    target_course = (month_payment.course if month_payment and month_payment.course else None) or getattr(existing, "course", "backend")
-    target_dept_id = (month_payment.department_id if month_payment and month_payment.department_id is not None else None) or existing.department_id
-
-    check_course_write_access(auth_scope, target_course, target_dept_id)
     deleted = crud.delete_student(db, student_id, month=month)
     if not deleted:
         raise HTTPException(status_code=404, detail="Ushbu oyda o'quvchi topilmadi")

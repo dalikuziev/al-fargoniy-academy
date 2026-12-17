@@ -27,6 +27,13 @@ services:
   # ==========================================
   api:
     build: .
+    volumes:
+      - type: bind
+        source: ./.crm-passwords
+        target: /app/.crm-passwords
+        read_only: true
+        bind:
+          create_host_path: false
     container_name: al_farganiy_api
     restart: always
     depends_on:

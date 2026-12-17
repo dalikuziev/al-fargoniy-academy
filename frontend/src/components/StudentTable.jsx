@@ -6,7 +6,7 @@ export default function StudentTable({
   loading,
   selectedMonth,
   isLoggedIn = false,
-  canEdit = true,
+  canEdit = false,
   onPromptLogin,
   onPromptReadOnly,
   onQuickTogglePayment,
@@ -171,7 +171,7 @@ export default function StudentTable({
                   <button
                     type="button"
                     onClick={rowCanEdit(student) ? () => onQuickTogglePayment(student.id) : () => onPromptReadOnly(student)}
-                    disabled={isToggling}
+                    disabled={!rowCanEdit(student) || isToggling}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs ${
                       !rowCanEdit(student) ? 'cursor-default select-none' : 'active:scale-95 cursor-pointer'
                     } disabled:opacity-50 ${
@@ -201,6 +201,7 @@ export default function StudentTable({
                   <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs font-bold">
                     <button
                       type="button"
+                      disabled={!rowCanEdit(student)}
                       onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'admin') : () => onPromptReadOnly(student)}
                       className={`px-3 py-1 rounded-lg transition-all ${
                         currentRecipient === 'admin'
@@ -212,6 +213,7 @@ export default function StudentTable({
                     </button>
                     <button
                       type="button"
+                      disabled={!rowCanEdit(student)}
                       onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'domla') : () => onPromptReadOnly(student)}
                       className={`px-3 py-1 rounded-lg transition-all ${
                         currentRecipient === 'domla'
@@ -315,7 +317,7 @@ export default function StudentTable({
                         <button
                           type="button"
                           onClick={rowCanEdit(student) ? () => onQuickTogglePayment(student.id) : () => onPromptReadOnly(student)}
-                          disabled={isToggling}
+                          disabled={!rowCanEdit(student) || isToggling}
                           title={
                             !rowCanEdit(student)
                               ? "Faqat ko'rish rejimi (o'zgartirish huquqi yo'q)"
@@ -360,6 +362,7 @@ export default function StudentTable({
                         <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/70 dark:border-slate-700 text-xs font-bold">
                           <button
                             type="button"
+                            disabled={!rowCanEdit(student)}
                             onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'admin') : () => onPromptReadOnly(student)}
                             title={!rowCanEdit(student) ? "Faqat ko'rish rejimi" : "Admin qilib belgilash"}
                             className={`px-3 py-1 rounded-lg transition-all ${
@@ -373,6 +376,7 @@ export default function StudentTable({
 
                           <button
                             type="button"
+                            disabled={!rowCanEdit(student)}
                             onClick={rowCanEdit(student) ? () => onSwitchRecipient(student, payment, 'domla') : () => onPromptReadOnly(student)}
                             title={!rowCanEdit(student) ? "Faqat ko'rish rejimi" : "Domla qilib belgilash"}
                             className={`px-3 py-1 rounded-lg transition-all ${

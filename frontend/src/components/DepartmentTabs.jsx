@@ -16,7 +16,7 @@ export default function DepartmentTabs({
   onOpenAddModal,
   totalStudentsCount,
   isLoggedIn = false,
-  canEdit = true,
+  canEdit = false,
   onPromptLogin,
   onPromptReadOnly,
   currentCourse = 'backend',

@@ -1,5 +1,25 @@
 # Al-Farg'oniy Academy — O'quvchilar va To'lovlar Tizimi (React Frontend + FastAPI + PostgreSQL)
 
+## CRM loginlarini sozlash
+
+Birinchi ishga tushirishdan oldin loyiha papkasida server terminalidan
+`python3 app/accounts.py` (Windows uchun `python app/accounts.py`) buyrug'ini bajaring.
+Har bir login uchun avval ishlatilmagan, alohida parol kiriting. Eski parollar Git
+tarixida qolgan. Parollarni chatga, buyruq argumentlariga yoki Git'ga yozmang.
+
+- `dalikuziev` o'quvchilar va to'lovlarni boshqaradi.
+- `uchkoprik` va `yangiqorgon` faqat ko'radi. Yangi oy ma'lumotlari administrator
+  shu oyni birinchi marta ochganda shakllanadi.
+
+Skript uchala parolning xeshlarini `.crm-passwords` fayliga yozadi. Uni Git'ga
+qo'shmang. Docker Compose bu faylni faqat o'qish uchun ulaydi. Fayl bo'lmasa
+Docker ishga tushmaydi, bevosita ishga tushirilgan API loginni rad etadi.
+Parollarni almashtirish uchun skriptni qayta bajaring va API jarayonini qayta
+ishga tushiring (Docker uchun `docker compose up -d --force-recreate api`).
+Bitta API jarayonidan foydalaning. Sessiyalar xotirada saqlanadi, 8 soatdan
+keyin yoki API qayta ishga tushganda tugaydi. Saytni HTTPS orqali ishlating.
+
+
 Ushbu loyiha o'quv markazi (**Al-Farg'oniy Academy**) uchun ishlab chiqilgan zamonaviy, toza arxitekturaga ega Fullstack tizim bo'lib, **React 18 + Tailwind CSS** frontend va **FastAPI + PostgreSQL** backenddan iborat.
 
 Loyiha o'quvchilarni guruhlar va bo'limlar kesimida tartiblaydi, 1-klik orqali oylik to'lovlarni boshqarish, izoh qoldirish, ustoz/admin qabul qilganini belgilash hamda moliyaviy statistikani kuzatish imkonini beradi.

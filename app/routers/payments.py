@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import crud, schemas
 from ..logger import logger
-from .auth import verify_write_permission, check_course_write_access
 
 router = APIRouter(prefix="/payments", tags=["Oylik To'lovlar (Payments)"])
 
@@ -15,17 +14,10 @@ def toggle_payment_status(
     payment_id: int,
     toggle_data: schemas.PaymentToggleStatus,
     db: Session = Depends(get_db),
-    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     existing_pay = crud.get_payment(db, payment_id)
     if not existing_pay:
         raise HTTPException(status_code=404, detail="To'lov yozuvi topilmadi")
-    if existing_pay.student or existing_pay.course:
-        check_course_write_access(
-            auth_scope,
-            existing_pay.course or getattr(existing_pay.student, "course", "backend"),
-            existing_pay.department_id if existing_pay.department_id is not None else existing_pay.student.department_id,
-        )
     payment = crud.toggle_payment_status(db, payment_id, toggle_data)
     logger.info(f"AUDIT | To'lov o'zgartirildi: to'lov_id={payment_id}, to'landi={payment.is_paid}, domla={payment.is_taken_by_teacher}, admin={payment.is_taken_by_admin}")
     return payment
@@ -38,7 +30,6 @@ def quick_toggle_student_payment(
     recipient: Optional[str] = Query("admin", description="Kim oldi: 'admin' yoki 'domla'"),
     amount: Optional[float] = Query(None, description="To'lov summasi"),
     db: Session = Depends(get_db),
-    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     if not month:
         month = crud.get_current_uzb_month()
@@ -51,9 +42,6 @@ def quick_toggle_student_payment(
     if not student:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
     payment = crud.get_payment_by_student_and_month(db, student_id, month)
-    target_course = (payment.course if payment and payment.course else None) or getattr(student, "course", "backend")
-    target_dept = (payment.department_id if payment and payment.department_id is not None else None) or student.department_id
-    check_course_write_access(auth_scope, target_course, target_dept)
 
     if not payment:
         payment = crud.create_or_update_payment(
@@ -86,17 +74,10 @@ def update_payment(
     payment_id: int,
     payment_in: schemas.PaymentUpdate,
     db: Session = Depends(get_db),
-    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     existing_pay = crud.get_payment(db, payment_id)
     if not existing_pay:
         raise HTTPException(status_code=404, detail="To'lov yozuvi topilmadi")
-    if existing_pay.student or existing_pay.course:
-        check_course_write_access(
-            auth_scope,
-            existing_pay.course or getattr(existing_pay.student, "course", "backend"),
-            existing_pay.department_id if existing_pay.department_id is not None else existing_pay.student.department_id,
-        )
     payment = crud.update_payment(db, payment_id, payment_in)
     return payment
 
@@ -105,12 +86,10 @@ def update_payment(
 def record_payment(
     payment_in: schemas.PaymentCreate,
     db: Session = Depends(get_db),
-    auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):
     student = crud.get_student(db, payment_in.student_id)
     if not student:
         raise HTTPException(status_code=404, detail="O'quvchi topilmadi")
-    check_course_write_access(auth_scope, getattr(student, "course", "backend"), student.department_id)
     return crud.create_or_update_payment(db, payment_in)
 
 

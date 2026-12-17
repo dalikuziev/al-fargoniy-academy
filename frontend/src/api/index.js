@@ -12,16 +12,19 @@ const apiClient = axios.create({
 
 // Avtomatik tokenni so'rovlarga qo'shish
 apiClient.interceptors.request.use((config) => {
-  try {
-    const saved = localStorage.getItem('al_farganiy_user');
-    if (saved) {
-      const user = JSON.parse(saved);
-      if (user?.token) {
-        config.headers.Authorization = `Bearer ${user.token}`;
-      }
-    }
-  } catch {}
+  const token = sessionStorage.getItem('crm_token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
+});
+
+apiClient.interceptors.response.use(response => response, error => {
+  const token = sessionStorage.getItem('crm_token');
+  if (error.response?.status === 401 && token &&
+      error.config?.headers?.Authorization === `Bearer ${token}`) {
+    sessionStorage.removeItem('crm_token');
+    window.dispatchEvent(new Event('crm-expired'));
+  }
+  return Promise.reject(error);
 });
 
 export const api = {
@@ -111,6 +114,8 @@ export const api = {
   },
 
   // --- Autentifikatsiya (Auth) ---
+  me: async () => (await apiClient.get('/auth/me')).data,
+  logout: () => apiClient.post('/auth/logout'),
   login: async (username, password) => {
     const res = await apiClient.post('/auth/login', { username, password });
     return res.data;

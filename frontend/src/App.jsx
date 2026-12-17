@@ -96,34 +96,30 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [togglingIds, setTogglingIds] = useState(new Set());
 
-  // Auth State (localStorage da saqlanadi)
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('al_farganiy_user');
-      if (!saved) return null;
-      const parsed = JSON.parse(saved);
-      if (!parsed || parsed.username === 'admin' || parsed.username === 'muhayyoxon') {
-        localStorage.removeItem('al_farganiy_user');
-        return null;
-      }
-      if (parsed.username === 'uchkoprik') {
-        parsed.allowed_department_id = 2;
-        parsed.forbidden_course = 'backend';
-      } else if (parsed.username === 'yangiqorgon') {
-        parsed.allowed_department_id = 1;
-        parsed.forbidden_course = 'backend';
-      } else if (parsed.username === 'bogdod') {
-        parsed.allowed_department_id = 3;
-        parsed.forbidden_course = 'backend';
-      }
-      if (parsed.name) {
-        parsed.name = parsed.name.replace(/\s*\([Kk]o['`ʼ]rish\)/gi, '').trim();
-      }
-      return parsed;
-    } catch {
-      return null;
+  const [user, setUser] = useState(null);
+  const [checkingSession, setCheckingSession] = useState(() => Boolean(sessionStorage.getItem('crm_token')));
+
+  useEffect(() => {
+    localStorage.removeItem('al_farganiy_user');
+    const expire = () => setUser(null);
+    window.addEventListener('crm-expired', expire);
+    let active = true;
+    if (sessionStorage.getItem('crm_token')) {
+      api.me().then(profile => {
+        if (active) setUser(profile);
+      }).catch(() => {
+        if (active) setUser(null);
+      }).finally(() => {
+        if (active) setCheckingSession(false);
+      });
+    } else {
+      setCheckingSession(false);
     }
-  });
+    return () => {
+      active = false;
+      window.removeEventListener('crm-expired', expire);
+    };
+  }, []);
 
   // Modals State
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -138,20 +134,23 @@ export default function App() {
     setToast({ message, type });
   };
 
-  const handleLoginSuccess = (userData) => {
-    const cleanUser = {
-      ...userData,
-      name: (userData.name || '').replace(/\s*\([Kk]o['`ʼ]rish\)/gi, '').trim() || userData.username,
-    };
-    setUser(cleanUser);
-    localStorage.setItem('al_farganiy_user', JSON.stringify(cleanUser));
-    showToast(`Xush kelibsiz, ${cleanUser.name || cleanUser.username}!`);
+  const handleLoginSuccess = ({ token, ...profile }) => {
+    sessionStorage.setItem('crm_token', token);
+    setUser(profile);
+    setIsLoginModalOpen(false);
+    showToast(`Xush kelibsiz, ${profile.name}!`);
   };
 
-  const handleLogout = () => {
-    setUser(null);
-    localStorage.removeItem('al_farganiy_user');
-    showToast("Tizimdan muvaffaqiyatli chiqildi");
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      showToast("Server bilan aloqa yo'q. Faqat brauzerdan chiqildi.", 'warning');
+    } finally {
+      sessionStorage.removeItem('crm_token');
+      setUser(null);
+      navigateToHome();
+    }
   };
 
   const handlePromptLogin = () => {
@@ -159,28 +158,8 @@ export default function App() {
     showToast("Ushbu amalni bajarish uchun avval tizimga kiring!", "info");
   };
 
-  const canEdit = Boolean(
-    user &&
-      user.role !== 'viewer' &&
-      user.can_edit !== false &&
-      (!user.allowed_course || user.allowed_course === currentCourse) &&
-      (!user.forbidden_course || user.forbidden_course !== currentCourse)
-  );
-
-  const handlePromptReadOnly = (student = null) => {
-    if (user?.forbidden_course === currentCourse) {
-      showToast("Siz Backend bo'limida faqat ko'rish rejimidasiz, o'zgartirish huquqi yo'q!", 'warning');
-      return;
-    }
-    if (user?.allowed_department_id && student && Number(student.department_id) !== Number(user.allowed_department_id)) {
-      const branchLabel = user.allowed_department_id === 1 ? "Yangiqo'rg'on" : (user.allowed_department_id === 2 ? "Uchko'prik" : "Bog'dod");
-      showToast(`Siz faqat ${branchLabel} filiali o'quvchilarini o'zgartira olasiz!`, 'warning');
-      return;
-    }
-    if (user?.allowed_course && user.allowed_course !== currentCourse) {
-      showToast(`Siz faqat Backend bo'limida o'zgartirish kirita olasiz!`, 'warning');
-      return;
-    }
+  const canEdit = user?.role === 'admin' && user.can_edit === true;
+  const handlePromptReadOnly = () => {
     showToast("Siz faqat ko'rish rejimidasiz, ma'lumotlarni o'zgartirish huquqi yo'q!", 'warning');
   };
 
@@ -188,6 +167,7 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (!user && currentCourse) navigateToHome();
         setIsLoginModalOpen(false);
         setIsAddModalOpen(false);
         setEditingStudent(null);
@@ -199,22 +179,22 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [currentCourse, user]);
 
   // 1. Filiallarni yuklash (tanlangan oy kesimida)
   const loadDepartments = useCallback(async () => {
-    if (!currentCourse) return;
+    if (!currentCourse || !user) return;
     try {
       const depts = await api.getDepartments({ course: currentCourse, month: selectedMonth });
       setDepartments(depts || []);
     } catch (err) {
       console.error("Filiallarni yuklab bo'lmadi:", err);
     }
-  }, [currentCourse, selectedMonth]);
+  }, [currentCourse, selectedMonth, user]);
 
   // 2. O'quvchilar va statistika ma'lumotlarini yuklash
   const loadData = useCallback(async () => {
-    if (!currentCourse) return;
+    if (!currentCourse || !user) return;
     try {
       setLoading(true);
 
@@ -245,7 +225,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [selectedMonth, currentCourse, selectedBranchId, selectedModule, searchQuery]);
+  }, [selectedMonth, currentCourse, selectedBranchId, selectedModule, searchQuery, user]);
 
   useEffect(() => {
     loadDepartments();
@@ -524,7 +504,7 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex flex-col w-full max-w-full overflow-x-hidden ${isDark ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} transition-colors duration-200`}>
-      {!currentCourse ? (
+      {!currentCourse || !user ? (
         <HomePage
           onNavigateCourse={navigateToCourse}
           isDark={isDark}
@@ -553,6 +533,11 @@ export default function App() {
           {/* 2. Asosiy mazmun */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
             {/* Statistika kartalari - domla oldi, admin oldi, yig'ilgan tushim faqat login qilinganda ko'rinadi */}
+            {user.role === 'viewer' && (
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                Faqat ko'rish rejimi
+              </p>
+            )}
             <StatsCards
               summary={summary}
               loading={loading}
@@ -597,7 +582,6 @@ export default function App() {
               onOpenEditAmount={(student, payment) => setEditAmountData({ student, payment })}
               togglingIds={togglingIds}
               currentCourse={currentCourse}
-              allowedDepartmentId={user?.allowed_department_id || null}
               statusFilter={statusFilter}
             />
           </main>
@@ -620,16 +604,15 @@ export default function App() {
 
           {/* 4. CRM Modals */}
           <AddStudentModal
-            isOpen={isAddModalOpen}
+            isOpen={canEdit && isAddModalOpen}
             onClose={() => setIsAddModalOpen(false)}
             departments={departments}
             onAddStudent={handleAddStudent}
             currentCourse={currentCourse}
-            allowedDepartmentId={user?.allowed_department_id || null}
           />
 
           <EditStudentModal
-            isOpen={Boolean(editingStudent)}
+            isOpen={canEdit && Boolean(editingStudent)}
             onClose={() => setEditingStudent(null)}
             student={editingStudent}
             departments={departments}
@@ -637,7 +620,6 @@ export default function App() {
             onDeleteStudent={handleDeleteStudent}
             onUpdatePaymentAmount={(payId, newAmt) => handleSaveAmount(editingStudent?.id, payId, newAmt)}
             currentCourse={currentCourse}
-            allowedDepartmentId={user?.allowed_department_id || null}
           />
 
           <PaymentHistoryModal
@@ -653,7 +635,7 @@ export default function App() {
           />
 
           <EditAmountModal
-            isOpen={Boolean(editAmountData)}
+            isOpen={canEdit && Boolean(editAmountData)}
             onClose={() => setEditAmountData(null)}
             student={editAmountData?.student}
             payment={editAmountData?.payment}
@@ -671,8 +653,11 @@ export default function App() {
       />
 
       <LoginModal
-        isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
+        isOpen={isLoginModalOpen || Boolean(currentCourse && !user && !checkingSession)}
+        onClose={() => {
+          setIsLoginModalOpen(false);
+          if (!user && currentCourse) navigateToHome();
+        }}
         onLoginSuccess={handleLoginSuccess}
       />
 

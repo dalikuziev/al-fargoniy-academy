@@ -1,7 +1,8 @@
 import os
 import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
+from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -64,6 +65,8 @@ class HTTPLoggingMiddleware(BaseHTTPMiddleware):
 
         try:
             response = await call_next(request)
+            if path.startswith("/api/"):
+                response.headers["Cache-Control"] = "no-store"
             duration_ms = (time.perf_counter() - start_time) * 1000
 
             if not is_asset:
@@ -94,9 +97,8 @@ app.add_middleware(
 )
 
 # Routerlarni ulash
-app.include_router(departments.router, prefix="/api")
-app.include_router(students.router, prefix="/api")
-app.include_router(payments.router, prefix="/api")
+for crm_router in (departments.router, students.router, payments.router):
+    app.include_router(crm_router, prefix="/api", dependencies=[Depends(auth.authorize_crm)])
 app.include_router(auth.router, prefix="/api")
 
 
@@ -164,8 +166,9 @@ if os.path.exists(FRONTEND_DIST):
                 return JSONResponse(status_code=404, content={"detail": exc.detail or "Not Found"})
             # Agar frontend/dist ichidagi fayl bo'lsa (masalan: /logo.png, /favicon.ico)
             rel_path = path.lstrip("/")
-            target_file = os.path.join(FRONTEND_DIST, rel_path)
-            if rel_path and os.path.isfile(target_file):
+            root = Path(FRONTEND_DIST).resolve()
+            target_file = (root / rel_path).resolve()
+            if rel_path and target_file.is_relative_to(root) and target_file.is_file():
                 return FileResponse(target_file)
             # Aks holda React SPA uchun index.html qaytariladi
             index_file = os.path.join(FRONTEND_DIST, "index.html")
