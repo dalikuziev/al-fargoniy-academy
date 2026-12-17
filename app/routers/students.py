@@ -16,7 +16,7 @@ def list_students(
     module: Optional[str] = Query(None, description="Modul bo'yicha filter (Dasturlash asoslari, Telegram bot, Web site)"),
     group_time: Optional[str] = Query(None, description="Eski moslik"),
     search: Optional[str] = Query(None, description="Ism yoki telefon qidirish"),
-    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
+    course: schemas.Course = Query("backend", description="Backend"),
     month: Optional[str] = Query(None, description="Ko'rsatiladigan to'lov oyi"),
     skip: int = Query(0, ge=0),
     limit: int = Query(200, ge=1, le=500),
@@ -94,7 +94,7 @@ def get_student(
 def create_student(
     student_in: schemas.StudentCreate,
     month: Optional[str] = Query(None, description="To'lov oyi"),
-    course: Optional[str] = Query(None, description="Kurs (backend, frontend, matematika, ...)"),
+    course: Optional[schemas.Course] = Query(None, description="Backend"),
     db: Session = Depends(get_db),
     auth_scope: Optional[dict] = Depends(verify_write_permission),
 ):

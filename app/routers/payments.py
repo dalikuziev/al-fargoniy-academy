@@ -125,7 +125,7 @@ def list_student_payments(student_id: int, db: Session = Depends(get_db)):
 @router.get("/summary", response_model=schemas.PaymentSummaryOut)
 def get_payment_summary(
     month: Optional[str] = Query(None, description="To'lov oyi"),
-    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
+    course: schemas.Course = Query("backend", description="Backend"),
     department_id: Optional[int] = Query(None, description="Filial ID bo'yicha filter"),
     db: Session = Depends(get_db),
 ):

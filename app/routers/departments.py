@@ -10,7 +10,7 @@ router = APIRouter(prefix="/departments", tags=["Filiallar (Branches)"])
 
 @router.get("", response_model=List[schemas.DepartmentOut])
 def list_departments(
-    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
+    course: schemas.Course = Query("backend", description="Backend"),
     month: Optional[str] = Query(None, description="To'lov oyi"),
     db: Session = Depends(get_db),
 ):
@@ -61,7 +61,7 @@ def list_department_students(
     module: Optional[str] = Query(None, description="Modul bo'yicha filter (Dasturlash asoslari, Telegram bot, Web site)"),
     group_time: Optional[str] = Query(None, description="Eski moslik"),
     search: Optional[str] = Query(None, description="Ism bo'yicha qidirish"),
-    course: str = Query("backend", description="Kurs/Fan (backend, frontend, matematika, ...)"),
+    course: schemas.Course = Query("backend", description="Backend"),
     month: Optional[str] = Query(None, description="To'lov oyi"),
     db: Session = Depends(get_db),
 ):

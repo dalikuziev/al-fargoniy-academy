@@ -1,8 +1,10 @@
 import re
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Literal
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 
+
+Course = Literal["backend", "python"]  # Eski Python havolalari Backendga tegishli.
 
 # ==========================================
 # PAYMENT SCHEMAS
@@ -62,7 +64,7 @@ class StudentBase(BaseModel):
     module: str = Field(default="Dasturlash asoslari", description="Modul (Dasturlash asoslari, Telegram bot, Web site)")
     group_time: Optional[str] = Field(default=None, description="Eski moslik uchun")
     department_id: int = Field(..., description="Filial ID (1: Yangiqo'rg'on, 2: Uchko'prik, 3: Bog'dod)")
-    course: str = Field(default="backend", description="Kurs/Fan (backend, frontend, matematika, ...)")
+    course: str = "backend"
 
     @field_validator("phone")
     @classmethod
@@ -76,6 +78,7 @@ class StudentBase(BaseModel):
 
 
 class StudentCreate(StudentBase):
+    course: Course = "backend"
     raw_name: Optional[str] = None
     amount: Optional[float] = Field(default=300000.0, description="Oylik to'lov summasi")
     is_active: bool = True
@@ -87,7 +90,7 @@ class StudentUpdate(BaseModel):
     module: Optional[str] = None
     group_time: Optional[str] = None
     department_id: Optional[int] = None
-    course: Optional[str] = None
+    course: Optional[Course] = None
     is_active: Optional[bool] = None
 
     @field_validator("phone")

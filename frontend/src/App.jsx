@@ -17,7 +17,6 @@ import { api } from './api';
 import { COURSE_LABELS, getCourseFromUrl } from './constants/courses';
 
 export default function App() {
-  // Course State: null (Home page '/') yoki 'backend', 'biologiya', 'frontend', 'ingliz-tili', 'matematika', 'ona-tili', 'rus-tili', 'savodxonlik'
   const [currentCourse, setCurrentCourse] = useState(() => getCourseFromUrl());
 
   useEffect(() => {
@@ -70,7 +69,7 @@ export default function App() {
 
   // Global & Filter State
   const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonth());
-  const [selectedBranchId, setSelectedBranchId] = useState(1); // Default: Yangiqo'rg'on (id=1) hamma fanlarda
+  const [selectedBranchId, setSelectedBranchId] = useState(1); // Default: Yangiqo'rg'on (id=1)
   const [selectedModule, setSelectedModule] = useState(null);     // Modul (Dasturlash asoslari, Telegram bot, Web site)
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -179,7 +178,7 @@ export default function App() {
       return;
     }
     if (user?.allowed_course && user.allowed_course !== currentCourse) {
-      showToast(`Siz faqat ${user.allowed_course === 'matematika' ? 'Matematika' : 'Backend'} bo'limida o'zgartirish kirita olasiz!`, 'warning');
+      showToast(`Siz faqat Backend bo'limida o'zgartirish kirita olasiz!`, 'warning');
       return;
     }
     showToast("Siz faqat ko'rish rejimidasiz, ma'lumotlarni o'zgartirish huquqi yo'q!", 'warning');
