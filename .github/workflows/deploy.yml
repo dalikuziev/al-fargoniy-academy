@@ -38,6 +38,8 @@ jobs:
               git diff --stat | tail -20
               exit 1
             fi
+            umask 077
+            python3 app/accounts.py --bootstrap
             if command -v docker >/dev/null 2>&1 && [ -f docker-compose.yml ] && docker compose ps -q 2>/dev/null | grep -q .; then
               docker compose up -d --build
               docker compose ps
@@ -50,6 +52,8 @@ jobs:
               SVC=$(grep -lsr "$DIR" /etc/systemd/system/*.service 2>/dev/null | head -1 | xargs -r basename)
               if [ -n "$SVC" ]; then
                 echo "Servis qayta ishga tushirilmoqda: $SVC"
+                SERVICE_USER=$(systemctl show "$SVC" -p User --value)
+                if [ -n "$SERVICE_USER" ]; then chown "$SERVICE_USER" .crm-passwords; fi
                 systemctl restart "$SVC"
                 sleep 3
                 systemctl is-active "$SVC"

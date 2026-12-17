@@ -56,7 +56,28 @@ def configure():
     print("Parol xeshlari saqlandi. API xizmatini qayta ishga tushiring.")
 
 
+def bootstrap():
+    """Provision once on deployment; never print credentials."""
+    if HASH_FILE.exists():
+        if set(load_hashes()) != set(ACCOUNTS):
+            raise SystemExit("CRM account hash file requires configuration.")
+        return
+    credentials = HASH_FILE.with_name(".crm-passwords.initial")
+    passwords = {name: secrets.token_urlsafe(24) for name in ACCOUNTS}
+    fd = os.open(credentials, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as output:
+        for name, password in passwords.items():
+            print(f"{name}={password}", file=output)
+    fd = os.open(HASH_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as output:
+        for name, password in passwords.items():
+            print(f"{name}={make_hash(password)}", file=output)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--bootstrap"]:
+        bootstrap()
+        raise SystemExit(0)
     if not sys.stdin.isatty():
         raise SystemExit("Parollarni interaktiv terminalda kiriting.")
     configure()
